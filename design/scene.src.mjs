@@ -3,7 +3,7 @@
 import {
   AmbientLight, BackSide, BufferGeometry, CanvasTexture, CapsuleGeometry, Color, ConeGeometry, CylinderGeometry, DataTexture, DirectionalLight,
   DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshToonMaterial,
-  NearestFilter, Object3D, PerspectiveCamera, PlaneGeometry, RedFormat, RepeatWrapping, Scene, ShaderMaterial, Shape, SphereGeometry, SRGBColorSpace,
+  NearestFilter, Object3D, PerspectiveCamera, PlaneGeometry, RedFormat, RepeatWrapping, Scene, ShaderMaterial, Shape, SphereGeometry, SRGBColorSpace, TextureLoader,
   TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 
@@ -140,6 +140,15 @@ export function createScene(canvas, { still = false } = {}) {
     return g;
   });
 
+  // ---------- ShotgunBelle herself, a cutout standing behind the shell ----------
+  const belle = new Group(); belle.visible = false; scene.add(belle);
+  const BELLE_Z = -1.3, belleLook = { h: 1, hop: 0, hopV: 0, x: 0, floor: 0, ratio: 947 / 1309 };
+  const belleTex = new TextureLoader().load(new URL('./belle.webp', import.meta.url).href, () => {
+    const cut = new Mesh(new PlaneGeometry(belleLook.ratio, 1).translate(0, .5, 0), new MeshBasicMaterial({ map: belleTex, transparent: true }));
+    belle.add(cut); belle.visible = true; step(0); draw();
+  });
+  belleTex.colorSpace = SRGBColorSpace; belleTex.anisotropy = 8;
+
   // ---------- THE shell ----------
   const R = .82, L = 3.3;
   const label = document.createElement('canvas'); label.width = 2048; label.height = 1024;
@@ -176,7 +185,7 @@ export function createScene(canvas, { still = false } = {}) {
         const chars = [...text], half = chars.length / 2, spaces = chars.map((c, k) => (c === ' ' ? k : -1)).filter(k => k > 0);
         // Japanese and Chinese have no spaces, so ask the browser where words end.
         if (!spaces.length && Intl.Segmenter) { let n = 0; for (const w of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)) { if (n) spaces.push(n); n += [...w.segment].length; } }
-        const best = spaces.length ? spaces.reduce((p, k) => (Math.abs(k - half) < Math.abs(p - half) ? k : p)) : 0;
+        const best = spaces.length ? spaces.reduce((p, k) => (Math.abs(k - half) <= Math.abs(p - half) ? k : p)) : 0;
         const cut = best && Math.abs(best - half) <= Math.max(2, half * .6) ? best : Math.ceil(half);
         const two = [chars.slice(0, cut).join('').trim(), chars.slice(cut).join('').trim()];
         const s2 = fit(two, 190); if (s2 > size) { size = s2; lines = two; }
@@ -235,7 +244,7 @@ export function createScene(canvas, { still = false } = {}) {
     clock += dt; since += dt;
     skyU.t.value = clock;
     const beat = clock * 4.2;
-    sun.rotation.z = Math.sin(beat / 4) * .06; sun.position.x = wide ? 2.1 : .5; sun.scale.setScalar(wide ? 1 : .82); sun.position.y = (wide ? 1.75 : 1.75) + Math.sin(beat / 2) * .1; sunHat.position.y = 2.05 + Math.max(0, Math.sin(beat)) * .16;
+    sun.rotation.z = Math.sin(beat / 4) * .06; sun.position.x = wide ? -3.3 : -1.7; sun.scale.setScalar(wide ? .74 : .6); sun.position.y = (wide ? .5 : 1.6) + Math.sin(beat / 2) * .1; sunHat.position.y = 2.05 + Math.max(0, Math.sin(beat)) * .16;
     for (const c of cacti) {
       const q = beat + c.o;
       c.body.rotation.z = Math.sin(q) * .13; c.body.scale.set(1 + Math.sin(q * 2) * .03, 1 - Math.sin(q * 2) * .045, 1);
@@ -246,6 +255,12 @@ export function createScene(canvas, { still = false } = {}) {
     bulbs.forEach((b, i) => b.scale.setScalar(Math.sin(beat * 1.5 + i * 1.6) > 0 ? 1.25 : .75));
     cow.rotation.y = clock * 1.3; cow.rotation.z = Math.sin(clock * 2.1) * .3; cow.position.y = -1.75 + Math.sin(clock * 1.4) * .22; beam.material.opacity = .36 + Math.sin(clock * 9) * .06;
     planets.forEach((p, i) => { p.rotation.z = .35 + Math.sin(clock * .5 + i) * .15; p.rotation.y = clock * .3; });
+
+    belleLook.hopV += (-belleLook.hop * 120 - belleLook.hopV * 8) * dt; belleLook.hop += belleLook.hopV * dt;
+    const breath = Math.sin(beat / 2) * .006, h = belleLook.h * (1 + breath + belleLook.hop * .5);
+    belle.scale.set(belleLook.h * (1 - belleLook.hop * .3), h, 1);
+    belle.position.set(belleLook.x + Math.sin(beat / 4) * .05 * belleLook.h * .3, belleLook.floor, BELLE_Z);
+    belle.rotation.set(0, hoverX * .22, Math.sin(beat / 4) * .022 + (mode === 'dud' ? Math.sin(since * 26) * .035 * Math.max(0, 1 - since) : 0));
 
     // springs give the shell its wobble when somebody types or picks a genre
     bounceV += (-bounce * 170 - bounceV * 9) * dt; bounce += bounceV * dt;
@@ -261,10 +276,10 @@ export function createScene(canvas, { still = false } = {}) {
       if (since > 1.1) { puffs.forEach(p => { p.visible = false; }); set('idle'); }
     }
     if (mode === 'fire') {
-      const s = since, g = home.s * .56, gy = home.y - .75 * home.s;
+      const s = since, g = home.s * .56, gy = home.y - .4 * home.s;
       gun.visible = true; gun.scale.setScalar(g);
       const up = back(s / .55), kick = s > 2.05 ? Math.exp(-(s - 2.05) * 5) : 0, leave = ease((s - 3.6) / .6);
-      gun.position.set(home.x - 1.3 * g, lerp(gy - 7, gy, up) - kick * .9 - leave * 9, -.5); gun.rotation.z = lerp(.9, -.38, up) + kick * .16;
+      gun.position.set(home.x - (wide ? 3.7 : 2.5) * g, lerp(gy - 7, gy, up) - kick * .9 - leave * 9, -.5); gun.rotation.z = lerp(1.3, .2, up) + kick * .16;
       const open = ease((s - .35) / .3) * (1 - back((s - 1.35) / .28));
       barrels.rotation.x = open * 1.15;
       // up, over, and down into the right barrel
@@ -272,7 +287,7 @@ export function createScene(canvas, { still = false } = {}) {
       gun.updateMatrixWorld(); muzzle.set(.66, .4, 0); barrels.localToWorld(muzzle);
       x = lerp(x, muzzle.x, k); y = lerp(y, muzzle.y, k) + Math.sin(k * Math.PI) * 2.2; z = lerp(z, muzzle.z + (1 - k) * 1.5, k); rz = lerp(rz, gun.rotation.z, k); sway *= 1 - k; sc = lerp(home.s, g * .72, k);
       rig.visible = s < 1.42 || s > 3.9;
-      if (s > 2.05 && !fired) { fired = true; muzzle.set(0, 7.1, 0); barrels.localToWorld(muzzle); flash.position.copy(muzzle).setZ(2); burst(muzzle); shake = 1; skyU.kick.value = 1; done?.(); }
+      if (s > 2.05 && !fired) { fired = true; muzzle.set(0, 7.1, 0); barrels.localToWorld(muzzle); flash.position.copy(muzzle).setZ(2); burst(muzzle); shake = 1; belleLook.hopV = 3.2; skyU.kick.value = 1; done?.(); }
       const f = (s - 2.05) / .34; flash.visible = f > 0 && f < 1; if (flash.visible) { flash.scale.setScalar(home.s * (f < .3 ? back(f / .3) : 1 - (f - .3) / .7) + .01); flash.rotation.z = f * .5; }
       if (s > 3.9) { const q = back((s - 3.9) / .7); sc = home.s * Math.max(.01, q); x = home.x; y = home.y; z = home.z; rz = tilt.z + (1 - q) * 3; }
       if (s > 4.7) { gun.visible = false; set('idle'); }
@@ -297,7 +312,12 @@ export function createScene(canvas, { still = false } = {}) {
     const vh = 2 * 10 * Math.tan(MathUtils.degToRad(19)), vw = vh * camera.aspect;
     const fw = focus.w * vw, fh = focus.h * vh;
     wide = fw > 6.5;
-    home.set(0, .6 + (0.5 - cy) * vh - (fw > 6.5 ? .25 : .1), .4); home.s = Math.min(fw / 5.7, fh / 3.9, 1.2); tilt.z = fw > fh * 1.15 ? -1.2 : -.95;
+    // Belle runs off the bottom of the window, so she is never cut off in mid-air. The shell sits across her front, below the face.
+    const far = (10 - BELLE_Z) / 10, bottom = .6 - vh / 2;
+    const tall = Math.min(vh * (wide ? .86 : .76), fw * (wide ? .86 : 1.12) / belleLook.ratio);
+    belleLook.h = tall * far; belleLook.floor = .6 - (vh / 2 + .12) * far; belleLook.x = (wide ? fw * .06 : 0) * far;
+    home.s = Math.min(fw / (wide ? 6.6 : 6.1), tall / 6.2, 1.2);
+    home.set((wide ? fw * .05 : 0), bottom + tall * (wide ? .27 : .365), .5); tilt.z = wide ? -1.33 : -1.2;
     skyU.res.value.set(w, h); skyU.c.value.set(cx, 1 - cy + .06); skyU.horizon.value = wide ? .25 : .3;
     draw();
   }
@@ -310,8 +330,8 @@ export function createScene(canvas, { still = false } = {}) {
   return {
     paint, resize, play, still,
     advance(sec) { for (let i = 0; i < sec * 60; i++) step(1 / 60); draw(); },
-    poke(v = 1) { if (still) return; bounceV += 2.2 * v; },
-    twirl() { if (still || mode !== 'idle') return; spinV += 13; bounceV += 2.6; },
+    poke(v = 1) { if (still) return; bounceV += 2.2 * v; belleLook.hopV += .25 * v; },
+    twirl() { if (still || mode !== 'idle') return; spinV += 13; bounceV += 2.6; belleLook.hopV += .9; },
     charge() { if (!still) set('charge'); },
     dud() { if (!still) set('dud'); },
     fire(onBang) { if (still) { onBang(); return; } fired = false; done = onBang; spinV = 0; set('fire'); },

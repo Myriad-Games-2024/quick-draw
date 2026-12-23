@@ -27,7 +27,7 @@ p { margin: 0; }
 main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(26rem, 36rem); gap: 0 2rem; }
 .stage { position: sticky; top: 0; height: 100svh; padding: clamp(1.2rem, 3vw, 2.5rem) 0 0 clamp(1.2rem, 3vw, 3rem); touch-action: pan-y; cursor: grab; user-select: none; }
 .stage:active { cursor: grabbing; }
-.no3d .stage { cursor: auto; }
+.no3d .stage { cursor: auto; background: url(belle.webp) 50% 100% / auto 74% no-repeat; }
 h1 { font: 400 clamp(2.5rem, 5.1vw, 5.4rem)/1.02 var(--head); margin: 0; max-width: 12em; text-wrap: balance; color: var(--sun); transform: rotate(-2.5deg); transform-origin: 0 0;
   -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; stroke-linejoin: round; text-shadow: 0 .05em 0 var(--ink), 0 .1em 0 var(--ink), 0 .15em 0 var(--ink); padding-left: .08em; }
 :lang(ja) h1, :lang(zh) h1 { font-size: clamp(2.3rem, 4.7vw, 5rem); line-height: 1.16; word-break: auto-phrase; }
@@ -81,7 +81,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   h1 { font-size: clamp(2.35rem, 10.5vw, 4.6rem); }
   :lang(ja) h1, :lang(zh) h1 { font-size: clamp(2.2rem, 10vw, 4.4rem); }
   :lang(ko) h1 { font-size: clamp(2.6rem, 12vw, 5rem); }
-  .count { left: 1.2rem; bottom: 1.2rem; }
+  .count { left: 1rem; bottom: .6rem; font-size: 1rem; }
   .ticket { margin: 0 .6rem 2rem; padding: 1.8rem calc(.9rem + var(--r)); }
 }
 @media (max-width: 420px) { .langs { gap: .3rem; } .langs button { font-size: .85rem; padding: .5rem .6rem; } :lang(ja) .shell { font-size: .85rem; } .belt { gap: .55rem .7rem; } .shell { font-size: .95rem; } .shell::before { width: .9rem; } .shell > span { padding: .3rem .45rem; } .shell i { font-size: 1.15rem; } }
