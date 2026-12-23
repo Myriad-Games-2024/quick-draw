@@ -1,0 +1,133 @@
+// Every word on the submit page. \u200b marks where a long word may wrap. Genres are stored in English and only shown translated.
+export const LANGS = { en: 'English', ja: '日本語', ko: '한국어', zh: '简体中文' };
+export const HTML_LANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans' };
+
+const GENRES = ['Action', 'Arcade and timing', 'Shooter', 'Platformer', 'Puzzle', 'RPG', 'Strategy', 'Management and sim',
+  'Survivor and roguelike', 'Idle and incremental', 'Racing', 'Sports', 'Horror', 'Story and visual novel', 'Rhythm', 'Something else'];
+const genres = list => Object.fromEntries(GENRES.map((g, i) => [g, list[i]]));
+export const EMOJI = genres(['💥', '🕹️', '🎯', '🦘', '🧩', '🐉', '♟️', '🏭', '🧟', '🥔', '🏎️', '🏀', '👻', '📖', '🥁', '🛸']);
+
+export const TEXT = {
+  en: {
+    pageTitle: 'Quick Draw: get your AI-made game played by ShotgunBelle',
+    language: 'Language',
+    headline: 'Load your AI game. Belle fires it up!',
+    intro: 'Made a browser game with AI? Send it in. ShotgunBelle draws one at random, plays it on video and tells you what works and what to fix.',
+    count: n => (n === 1 ? '1 game is loaded and waiting.' : `${n} games are loaded and waiting.`),
+    url: 'Link to your game', urlHint: 'It has to run in the browser, with no download and no login.',
+    title: 'Title', creator: 'Your name or @handle',
+    genre: 'Genre', genreHint: 'Pick the closest one. Every genre gets its turn.',
+    permission: 'I made this game, and ShotgunBelle may record it and publish the video.',
+    send: 'Load my game', sending: 'Loading...',
+    sent: t => `${t} is loaded!`, sentBody: 'Belle draws games at random, so it can come up any time. Keep an eye on the videos.', another: 'Load another game',
+    yourGame: 'YOUR GAME', shell: 'A giant shotgun shell with your game title printed on it',
+    genres: genres(GENRES),
+    errors: {
+      noUrl: 'Add the link to your game.', badUrl: 'That link is not complete. Copy it from the address bar.', scheme: 'The link has to start with https://',
+      loginInUrl: 'Remove the login details from the link.', localOnly: 'That link only works on your own computer. Put the game online first.',
+      steam: 'That is a Steam page. The game has to run right in the browser.', store: 'That is an app store page. The game has to run right in the browser.',
+      code: 'That is a code page. Link to the playable version, for example on GitHub Pages or itch.io.', post: 'That is a post. Link straight to the game.', video: 'That is a video. Link straight to the game.',
+      noSite: 'That website could not be found. Check the link for typos.', noPage: 'That link leads to a "page not found". Check it and make sure the game is public.',
+      download: 'That link is a download, not a page. The game has to run right in the browser.',
+      noTitle: 'Add the title of your game.', noCreator: 'Add your name so Belle can shout you out.', noGenre: 'Pick a genre.', noPermission: 'Tick this so the video can go online.',
+      waiting: t => `"${t}" is already loaded.`, played: t => `"${t}" already had its turn.`, blocked: "This game can't be added.",
+      busy: 'Lots of games are coming in right now. Try again in an hour.', tooFast: 'That was a lot of tries. Wait a minute, then send it again.',
+      closed: 'Submissions are not open yet. Check back soon.', offline: "Your game didn't go through. Check your connection and press the button again.",
+      generic: 'Something went wrong. Try again in a minute.',
+    },
+  },
+  ja: {
+    pageTitle: 'Quick Draw：AIで作ったゲームをShotgunBelleがプレイ',
+    language: '言語',
+    headline: 'AIで作ったゲーム、Belleがぶっ放す！',
+    intro: 'AIで作ったブラウザゲームを送ってください。ShotgunBelleがランダムに選んで動画でプレイし、良いところと直したいところを伝えます。',
+    count: n => `${n}本のゲームが出番待ち`,
+    url: 'ゲームのリンク', urlHint: 'ブラウザで動くゲームが対象です。ダウンロードやログインが必要なものは送れません。',
+    title: 'タイトル', creator: '名前または@ユーザー名',
+    genre: 'ジャンル', genreHint: 'いちばん近いものを選んでください。どのジャンルにも出番があります。',
+    permission: 'このゲームは自分が作りました。ShotgunBelleがプレイを録画し、動画を公開することに同意します。',
+    send: 'ゲームを装填する', sending: '装填中…',
+    sent: t => `「${t}」を装填しました！`, sentBody: 'ゲームはランダムに選ばれるので、いつ出番が来るかはお楽しみ。動画をチェックしてください。', another: '別のゲームを装填する',
+    yourGame: 'あなたのゲーム', shell: 'ゲームのタイトルが印刷された巨大なショットガンの弾',
+    genres: genres(['アクション', 'アーケード\u200b・タイミング', 'シュー\u200bティング', 'プラット\u200bフォーマー', 'パズル', 'RPG', 'ストラテジー', '経営\u200b・シミュ\u200bレーション',
+      'サバイバー\u200b・ローグライク', '放置\u200b・インクリ\u200bメンタル', 'レース', 'スポーツ', 'ホラー', 'ストーリー\u200b・ノベル', 'リズム', 'その他']),
+    errors: {
+      noUrl: 'ゲームのリンクを入力してください。', badUrl: 'リンクが正しくありません。アドレスバーからコピーしてください。', scheme: 'リンクは https:// で始まる必要があります。',
+      loginInUrl: 'リンクからログイン情報を削除してください。', localOnly: 'このリンクは自分のパソコンでしか開けません。先にゲームをネット上に公開してください。',
+      steam: 'Steamのページです。ブラウザでそのまま遊べるゲームを送ってください。', store: 'アプリストアのページです。ブラウザでそのまま遊べるゲームを送ってください。',
+      code: 'ソースコードのページです。GitHub Pagesやitch.ioなど、遊べるページのリンクを入力してください。', post: '投稿のページです。ゲームへの直接リンクを入力してください。', video: '動画のページです。ゲームへの直接リンクを入力してください。',
+      noSite: 'サイトが見つかりません。リンクに間違いがないか確認してください。', noPage: 'リンク先のページが見つかりません。リンクが正しいか、ゲームが公開されているか確認してください。',
+      download: 'ダウンロード用のリンクです。ブラウザでそのまま遊べるゲームを送ってください。',
+      noTitle: 'ゲームのタイトルを入力してください。', noCreator: '動画で紹介できるように、名前を入力してください。', noGenre: 'ジャンルを選んでください。', noPermission: '動画を公開するため、チェックを入れてください。',
+      waiting: t => `「${t}」はすでに装填されています。`, played: t => `「${t}」はすでにプレイ済みです。`, blocked: 'このゲームは追加できません。',
+      busy: 'たくさんのゲームが届いています。1時間後にもう一度お試しください。', tooFast: '送信回数が多すぎます。1分ほど待ってから、もう一度送ってください。',
+      closed: 'まだ受付を開始していません。もうしばらくお待ちください。', offline: '送信できませんでした。接続を確認して、もう一度ボタンを押してください。',
+      generic: '問題が発生しました。1分ほど待ってから、もう一度お試しください。',
+    },
+  },
+  ko: {
+    pageTitle: 'Quick Draw: AI로 만든 게임을 ShotgunBelle이 플레이합니다',
+    language: '언어',
+    headline: 'AI로 만든 게임, Belle이 쏜다!',
+    intro: 'AI로 브라우저 게임을 만드셨나요? 보내 주세요. ShotgunBelle이 무작위로 뽑아 영상에서 플레이하고, 좋은 점과 고칠 점을 알려 드립니다.',
+    count: n => `게임 ${n}개가 장전되어 차례를 기다리고 있어요.`,
+    url: '게임 링크', urlHint: '브라우저에서 바로 실행되어야 해요. 다운로드나 로그인이 필요한 게임은 안 돼요.',
+    title: '제목', creator: '이름 또는 @아이디',
+    genre: '장르', genreHint: '가장 가까운 장르를 골라 주세요. 모든 장르에 차례가 돌아가요.',
+    permission: '이 게임은 제가 만들었으며, ShotgunBelle이 플레이를 녹화해 영상을 공개하는 데 동의합니다.',
+    send: '내 게임 장전하기', sending: '장전 중...',
+    sent: t => `‘${t}’ 장전 완료!`, sentBody: '게임은 무작위로 뽑히니 언제든 차례가 올 수 있어요. 영상을 지켜봐 주세요.', another: '다른 게임 장전하기',
+    yourGame: '당신의 게임', shell: '게임 제목이 인쇄된 거대한 산탄총 탄',
+    genres: genres(['액션', '아케이드·타이밍', '슈팅', '플랫포머', '퍼즐', 'RPG', '전략', '경영·시뮬레이션',
+      '서바이버·로그라이크', '방치형', '레이싱', '스포츠', '공포', '스토리·비주얼 노벨', '리듬', '기타']),
+    errors: {
+      noUrl: '게임 링크를 입력해 주세요.', badUrl: '링크가 올바르지 않아요. 주소창에서 복사해 주세요.', scheme: '링크는 https:// 로 시작해야 해요.',
+      loginInUrl: '링크에서 로그인 정보를 지워 주세요.', localOnly: '이 링크는 본인 컴퓨터에서만 열려요. 먼저 게임을 온라인에 올려 주세요.',
+      steam: 'Steam 페이지예요. 브라우저에서 바로 실행되는 게임이어야 해요.', store: '앱 스토어 페이지예요. 브라우저에서 바로 실행되는 게임이어야 해요.',
+      code: '소스 코드 페이지예요. GitHub Pages나 itch.io처럼 바로 플레이할 수 있는 링크를 넣어 주세요.', post: '게시물 링크예요. 게임으로 바로 가는 링크를 넣어 주세요.', video: '동영상 링크예요. 게임으로 바로 가는 링크를 넣어 주세요.',
+      noSite: '웹사이트를 찾을 수 없어요. 링크에 오타가 없는지 확인해 주세요.', noPage: '페이지를 찾을 수 없어요. 링크가 맞는지, 게임이 공개되어 있는지 확인해 주세요.',
+      download: '다운로드 링크예요. 브라우저에서 바로 실행되는 게임이어야 해요.',
+      noTitle: '게임 제목을 입력해 주세요.', noCreator: '영상에서 소개할 수 있도록 이름을 입력해 주세요.', noGenre: '장르를 골라 주세요.', noPermission: '영상을 공개할 수 있도록 체크해 주세요.',
+      waiting: t => `‘${t}’은(는) 이미 장전되어 있어요.`, played: t => `‘${t}’은(는) 이미 플레이했어요.`, blocked: '이 게임은 추가할 수 없어요.',
+      busy: '지금 게임이 많이 들어오고 있어요. 한 시간 뒤에 다시 시도해 주세요.', tooFast: '너무 여러 번 시도했어요. 1분 뒤에 다시 보내 주세요.',
+      closed: '아직 접수를 시작하지 않았어요. 조금만 기다려 주세요.', offline: '게임이 전송되지 않았어요. 인터넷 연결을 확인하고 버튼을 다시 눌러 주세요.',
+      generic: '문제가 생겼어요. 1분 뒤에 다시 시도해 주세요.',
+    },
+  },
+  zh: {
+    pageTitle: 'Quick Draw：让 ShotgunBelle 来玩你用 AI 做的游戏',
+    language: '语言',
+    headline: '你的AI游戏，Belle来开火！',
+    intro: '用 AI 做了网页游戏？发过来吧。ShotgunBelle 会随机抽取游戏，在视频里试玩，并告诉你哪里好玩、哪里需要改进。',
+    count: n => `已有 ${n} 个游戏上膛，等待出场。`,
+    url: '游戏链接', urlHint: '游戏必须能直接在浏览器中运行，无需下载，也无需登录。',
+    title: '游戏名称', creator: '你的名字或 @账号',
+    genre: '类型', genreHint: '选最接近的一个。每种类型都有机会。',
+    permission: '这个游戏是我做的，我同意 ShotgunBelle 录制试玩并公开发布视频。',
+    send: '把我的游戏上膛', sending: '正在上膛…',
+    sent: t => `《${t}》已上膛！`, sentBody: '游戏是随机抽取的，随时都可能轮到你。记得关注视频。', another: '再装一个游戏',
+    yourGame: '你的游戏', shell: '一颗印着游戏名称的巨型霰弹',
+    genres: genres(['动作', '街机与反应', '射击', '平台跳跃', '解谜', '角色扮演', '策略', '模拟经营',
+      '幸存者与肉鸽', '放置与增量', '竞速', '体育', '恐怖', '剧情与视觉小说', '音乐节奏', '其他']),
+    errors: {
+      noUrl: '请填写游戏链接。', badUrl: '链接不完整，请从地址栏复制。', scheme: '链接必须以 https:// 开头。',
+      loginInUrl: '请删除链接中的登录信息。', localOnly: '这个链接只能在你自己的电脑上打开。请先把游戏发布到网上。',
+      steam: '这是 Steam 页面。游戏必须能直接在浏览器中运行。', store: '这是应用商店页面。游戏必须能直接在浏览器中运行。',
+      code: '这是代码页面。请填写可以直接玩的链接，例如 GitHub Pages 或 itch.io。', post: '这是一条帖子。请填写直接打开游戏的链接。', video: '这是一个视频。请填写直接打开游戏的链接。',
+      noSite: '找不到这个网站，请检查链接有没有写错。', noPage: '找不到这个页面。请检查链接，并确认游戏已公开。',
+      download: '这是下载链接。游戏必须能直接在浏览器中运行。',
+      noTitle: '请填写游戏名称。', noCreator: '请填写你的名字，方便 Belle 在视频里介绍你。', noGenre: '请选择一个类型。', noPermission: '请勾选此项，这样才能发布视频。',
+      waiting: t => `《${t}》已经上膛了。`, played: t => `《${t}》已经玩过了。`, blocked: '无法添加这个游戏。',
+      busy: '现在收到的游戏太多了，请一小时后再试。', tooFast: '尝试次数太多，请等一分钟再发送。',
+      closed: '目前还没有开放提交，请稍后再来。', offline: '游戏没有发送成功。请检查网络，然后再按一次按钮。',
+      generic: '出了点问题，请一分钟后再试。',
+    },
+  },
+};
+
+export function pickLanguage() {
+  const known = l => { const k = String(l || '').toLowerCase().split('-')[0]; return k in LANGS ? k : null; };
+  let saved = null;
+  try { saved = localStorage.getItem('quick-draw-language'); } catch { /* private mode */ }
+  return known(new URLSearchParams(location.search).get('lang')) || known(saved) || (navigator.languages || []).map(known).find(Boolean) || 'en';
+}

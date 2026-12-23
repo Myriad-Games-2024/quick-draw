@@ -1,24 +1,25 @@
 // Used by the submit page and the booth.
 
+// The short names are explained in every language in i18n.mjs.
 const NOT_PLAYABLE = [
-  [/(^|\.)store\.steampowered\.com$/, 'That is a Steam page. The game has to run right in the browser.'],
-  [/(^|\.)(play\.google|apps\.apple)\.com$/, 'That is an app store page. The game has to run right in the browser.'],
-  [/^(www\.)?github\.com$/, 'That is a code page. Link to the playable version, for example on GitHub Pages or itch.io.'],
-  [/^(www\.|mobile\.)?(x|twitter)\.com$/, 'That is a post. Link straight to the game.'],
-  [/^((www|m)\.)?(youtube\.com|youtu\.be)$/, 'That is a video. Link straight to the game.'],
+  [/(^|\.)store\.steampowered\.com$/, 'steam'],
+  [/(^|\.)(play\.google|apps\.apple)\.com$/, 'store'],
+  [/^(www\.)?github\.com$/, 'code'],
+  [/^(www\.|mobile\.)?(x|twitter)\.com$/, 'post'],
+  [/^((www|m)\.)?(youtube\.com|youtu\.be)$/, 'video'],
 ];
 
 export function checkLink(raw) {
   let text = String(raw || '').trim();
-  if (!text) return { error: 'Add the link to your game.' };
+  if (!text) return { error: 'noUrl' };
   if (!/^[a-z][a-z0-9+.-]*:/i.test(text)) text = 'https://' + text;
   let u;
-  try { u = new URL(text); } catch { return { error: 'That link is not complete. Copy it from the address bar.' }; }
-  if (!/^https?:$/.test(u.protocol)) return { error: 'The link has to start with https://' };
-  if (u.username || u.password) return { error: 'Remove the login details from the link.' };
+  try { u = new URL(text); } catch { return { error: 'badUrl' }; }
+  if (!/^https?:$/.test(u.protocol)) return { error: 'scheme' };
+  if (u.username || u.password) return { error: 'loginInUrl' };
   const host = u.hostname.toLowerCase();
   if (!host.includes('.') || host === '127.0.0.1' || host.endsWith('.local') || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)) {
-    return { error: 'That link only works on your own computer. Put the game online first.' };
+    return { error: 'localOnly' };
   }
   for (const [re, error] of NOT_PLAYABLE) if (re.test(host)) return { error };
   return { url: u.href };

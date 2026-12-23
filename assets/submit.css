@@ -1,0 +1,88 @@
+@font-face { font-family: Bevan; src: url(bevan.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Cabin; src: url(cabin.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+/* These three hold only the letters used in the headline and the buttons. */
+@font-face { font-family: HeadJA; src: url(head-ja.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: HeadKO; src: url(head-ko.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: HeadZH; src: url(head-zh.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+
+:root { --ink: #2a0a3c; --pink: #ff4f8f; --sun: #ffd82e; --teal: #1fd6c6; --white: #fff; --body: Cabin, sans-serif; --head: Bevan, serif; }
+:root:lang(ja) { --body: Cabin, 'Hiragino Sans', 'Yu Gothic Medium', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif; --head: HeadJA, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; }
+:root:lang(ko) { --body: Cabin, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif; --head: HeadKO, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+:root:lang(zh) { --body: Cabin, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif; --head: HeadZH, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: #ff7a5c; color: var(--ink); }
+body { margin: 0; font: 500 1.125rem/1.5 var(--body); min-height: 100svh; }
+:lang(ja) body, :lang(zh) body { line-height: 1.65; }
+:lang(ko) body { word-break: keep-all; }
+p { margin: 0; }
+:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+/* The show. Without 3D the painted sky below takes its place. */
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+.no3d #sky { display: none; }
+.no3d body { background: repeating-conic-gradient(from 0deg at 28% 62%, #ff5fa2 0 12deg, #ff9a3c 12deg 24deg) fixed; }
+
+main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(26rem, 36rem); gap: 0 2rem; }
+.stage { position: sticky; top: 0; height: 100svh; padding: clamp(1.2rem, 3vw, 2.5rem) 0 0 clamp(1.2rem, 3vw, 3rem); touch-action: pan-y; cursor: grab; user-select: none; }
+.stage:active { cursor: grabbing; }
+.no3d .stage { cursor: auto; }
+h1 { font: 400 clamp(2.5rem, 5.1vw, 5.4rem)/1.02 var(--head); margin: 0; max-width: 12em; text-wrap: balance; color: var(--sun); transform: rotate(-2.5deg); transform-origin: 0 0;
+  -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; stroke-linejoin: round; text-shadow: 0 .05em 0 var(--ink), 0 .1em 0 var(--ink), 0 .15em 0 var(--ink); padding-left: .08em; }
+:lang(ja) h1, :lang(zh) h1 { font-size: clamp(2.3rem, 4.7vw, 5rem); line-height: 1.16; word-break: auto-phrase; }
+:lang(zh) h1 { font-size: clamp(2.6rem, 5.3vw, 5.6rem); max-width: 8.5em; }
+:lang(ko) h1 { font-size: clamp(2.8rem, 5.6vw, 6rem); }
+.count { position: absolute; left: clamp(1.2rem, 3vw, 3rem); bottom: 1.6rem; background: var(--ink); color: var(--sun); font-weight: 700; padding: .45rem 1rem; border-radius: 99px; }
+
+/* A rodeo ticket: bites taken out of both long edges. */
+.ticket { --r: 13px; margin: 1.5rem clamp(1rem, 2.5vw, 2.5rem) 3rem 0; align-self: start; padding: 2rem calc(1.6rem + var(--r)); background: var(--teal);
+  -webkit-mask: radial-gradient(circle var(--r) at 0 50%, #0000 97%, #000) 0 0 / 51% 40px repeat-y, radial-gradient(circle var(--r) at 100% 50%, #0000 97%, #000) 100% 0 / 51% 40px repeat-y;
+  mask: radial-gradient(circle var(--r) at 0 50%, #0000 97%, #000) 0 0 / 51% 40px repeat-y, radial-gradient(circle var(--r) at 100% 50%, #0000 97%, #000) 100% 0 / 51% 40px repeat-y; }
+.langs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.3rem; }
+.langs button { font: 700 .95rem/1 Cabin, 'Hiragino Sans', 'Apple SD Gothic Neo', 'PingFang SC', 'Malgun Gothic', 'Microsoft YaHei', sans-serif; padding: .5rem .75rem; min-height: 2.75rem; border: 0; border-radius: 99px; background: #086f6c; color: #fff; cursor: pointer; }
+.langs button[aria-pressed=true] { background: var(--ink); color: var(--sun); }
+.intro { font-size: 1.2rem; }
+form { display: grid; gap: 1.5rem; margin-top: 1.6rem; }
+label, legend { font-weight: 700; padding: 0; }
+.hint { display: block; font-weight: 500; font-size: 1rem; }
+input[type=text], input[type=url] { display: block; width: 100%; margin-top: .4rem; font: 600 1.2rem/1.3 var(--body); color: var(--ink); background: var(--white); border: 3px solid var(--ink); border-radius: 10px; padding: .7rem .85rem; }
+input:focus-visible { outline: 4px solid var(--sun); outline-offset: 0; }
+::placeholder { color: #7b6a86; opacity: 1; }
+[aria-invalid=true] { background: #ffe3ec !important; }
+.error { margin-top: .5rem; font-weight: 700; background: var(--ink); color: #fff; padding: .45rem .8rem; border-radius: 8px; width: fit-content; }
+.error:empty { display: none; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.belt { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1rem; margin-top: .7rem; }
+.shell { --hull: #ff2e63; position: relative; display: flex; min-height: 3rem; font-size: 1.02rem; line-height: 1.15; cursor: pointer; transition: transform .18s cubic-bezier(.3, 2, .5, 1); }
+.shell input { position: absolute; opacity: 0; }
+.shell::before { content: ''; flex: none; width: 1.3rem; border: 3px solid var(--ink); border-right: 0; border-radius: 5px 0 0 5px; background: linear-gradient(#ffe88f 0 30%, #ffb921 30% 72%, #d9820c 72%); }
+.shell > span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .3rem .6rem; border: 3px solid var(--ink); border-radius: 0 9px 9px 0; background: linear-gradient(#ffffff59 0 22%, #0000 22% 78%, #2a0a3c2e 78%) var(--hull); overflow-wrap: anywhere; }
+:lang(ja) .shell, :lang(ko) .shell { word-break: keep-all; }
+.shell i { font-style: normal; font-size: 1.35rem; line-height: 1; }
+.shell:hover { transform: translateX(4px); }
+.shell:has(:checked) { transform: translateX(8px) rotate(-2deg) scale(1.04); z-index: 1; }
+.shell:has(:checked) > span { background: linear-gradient(#ffffff40 0 22%, #0000 22%) var(--ink); color: var(--sun); }
+.shell:has(:focus-visible) { outline: 4px solid var(--sun); outline-offset: 2px; border-radius: 9px; }
+.h3 { --hull: #ff7ac0; } .h1 { --hull: #ffcf1f; } .h2 { --hull: #a6f04e; } .h0 { --hull: #ff6f91; } .h4 { --hull: #6cc8ff; } .h5 { --hull: #b99aff; } .h6 { --hull: #ff9a4a; } .h7 { --hull: #8ee63a; }
+.tick { display: flex; gap: .8rem; align-items: start; font-weight: 500; cursor: pointer; }
+.tick input { width: 1.7rem; height: 1.7rem; flex: none; margin: 0; accent-color: var(--ink); }
+.go { width: 100%; font: 400 clamp(1.6rem, 3.4vw, 2.1rem)/1.15 var(--head); color: var(--ink); background: var(--pink); border: 4px solid var(--ink); border-radius: 16px; padding: 1rem 1.2rem 1.1rem; cursor: pointer; box-shadow: inset 0 -.4rem 0 #2a0a3c33; transition: transform .12s; }
+.go:hover { background: var(--sun); }
+.go:active { transform: scale(.97); }
+.go:disabled { cursor: wait; background: var(--sun); }
+.sent h2 { font: 900 clamp(1.9rem, 4vw, 2.8rem)/1.15 Bevan, var(--body); margin: .6rem 0 1rem; overflow-wrap: anywhere; }
+.sent p { margin-bottom: 1.6rem; }
+.sent:focus { outline: 0; }
+
+@media (max-width: 999px) {
+  main { display: block; }
+  .stage { position: relative; height: 88svh; padding: 1.2rem 1.2rem 0; }
+  h1 { font-size: clamp(2.35rem, 10.5vw, 4.6rem); }
+  :lang(ja) h1, :lang(zh) h1 { font-size: clamp(2.2rem, 10vw, 4.4rem); }
+  :lang(ko) h1 { font-size: clamp(2.6rem, 12vw, 5rem); }
+  .count { left: 1.2rem; bottom: 1.2rem; }
+  .ticket { margin: 0 .6rem 2rem; padding: 1.8rem calc(.9rem + var(--r)); }
+}
+@media (max-width: 420px) { .langs { gap: .3rem; } .langs button { font-size: .85rem; padding: .5rem .6rem; } :lang(ja) .shell { font-size: .85rem; } .belt { gap: .55rem .7rem; } .shell { font-size: .95rem; } .shell::before { width: .9rem; } .shell > span { padding: .3rem .45rem; } .shell i { font-size: 1.15rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

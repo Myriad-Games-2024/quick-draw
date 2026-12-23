@@ -7,129 +7,199 @@
 <meta name="description" content="Made a browser game with AI? Send it in. ShotgunBelle draws games at random, plays them on video and gives honest feedback.">
 <meta property="og:title" content="Quick Draw with ShotgunBelle">
 <meta property="og:description" content="Made a browser game with AI? Send it in and get it played on video with honest feedback.">
+<meta name="theme-color" content="#ff5fa2">
+<link rel="alternate" hreflang="en" href="?lang=en"><link rel="alternate" hreflang="ja" href="?lang=ja"><link rel="alternate" hreflang="ko" href="?lang=ko"><link rel="alternate" hreflang="zh-Hans" href="?lang=zh">
 <link rel="icon" href="assets/icon.svg">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/submit.css">
 </head>
 <body>
-<main class="submit">
-  <header>
-    <h1>Made a game with AI? Belle will play it.</h1>
-    <p>Send in your browser game. ShotgunBelle draws one at random, plays it on video and tells you what works and what to fix.</p>
-    <p id="count" hidden></p>
-  </header>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <div class="stage" id="stage">
+    <h1 data-t="headline">Load your AI game. Belle fires it up!</h1>
+    <p class="count" id="count" hidden></p>
+  </div>
 
-  <form id="form" novalidate>
-    <div>
-      <label for="url">Link to your game <span class="hint">It has to run in the browser, with no download and no login.</span></label>
-      <input id="url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" aria-describedby="url-error">
-      <p class="error" id="url-error" role="alert"></p>
+  <div class="ticket" id="ticket">
+    <div class="langs" id="langs" role="group"></div>
+    <section class="sent" id="sent" tabindex="-1" hidden>
+      <h2 id="sent-title"></h2>
+      <p data-t="sentBody"></p>
+      <button type="button" class="go" id="another" data-t="another"></button>
+    </section>
+    <div id="entry">
+      <p class="intro" data-t="intro"></p>
+      <form id="form" novalidate>
+        <div>
+          <label for="url"><span data-t="url"></span> <span class="hint" data-t="urlHint"></span></label>
+          <input id="url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" aria-describedby="url-error">
+          <p class="error" id="url-error" role="alert"></p>
+        </div>
+        <div>
+          <label for="title" data-t="title"></label>
+          <input id="title" name="title" type="text" maxlength="80" autocomplete="off" aria-describedby="title-error">
+          <p class="error" id="title-error" role="alert"></p>
+        </div>
+        <div>
+          <label for="creator" data-t="creator"></label>
+          <input id="creator" name="creator" type="text" maxlength="60" aria-describedby="creator-error">
+          <p class="error" id="creator-error" role="alert"></p>
+        </div>
+        <fieldset aria-describedby="genre-error">
+          <legend><span data-t="genre"></span> <span class="hint" data-t="genreHint"></span></legend>
+          <div class="belt" id="belt"></div>
+          <p class="error" id="genre-error" role="alert"></p>
+        </fieldset>
+        <div>
+          <label class="tick"><input type="checkbox" id="permission" name="permission" aria-describedby="permission-error"><span data-t="permission"></span></label>
+          <p class="error" id="permission-error" role="alert"></p>
+        </div>
+        <div hidden><label>Leave this empty <input id="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+        <div>
+          <button class="go" id="send"></button>
+          <p class="error" id="send-error" role="alert"></p>
+        </div>
+      </form>
     </div>
-    <div class="pair">
-      <div>
-        <label for="title">Title</label>
-        <input id="title" name="title" type="text" maxlength="80" autocomplete="off" aria-describedby="title-error">
-        <p class="error" id="title-error" role="alert"></p>
-      </div>
-      <div>
-        <label for="creator">Your name or @handle</label>
-        <input id="creator" name="creator" type="text" maxlength="60" aria-describedby="creator-error">
-        <p class="error" id="creator-error" role="alert"></p>
-      </div>
-    </div>
-    <fieldset aria-describedby="genre-error">
-      <legend>Genre <span class="hint">Pick the closest one. Every genre gets its turn.</span></legend>
-      <div class="belt" id="belt"></div>
-      <p class="error" id="genre-error" role="alert"></p>
-    </fieldset>
-    <div>
-      <label class="tick"><input type="checkbox" id="permission" name="permission" aria-describedby="permission-error"><span>I made this game, and ShotgunBelle may record it and publish the video.</span></label>
-      <p class="error" id="permission-error" role="alert"></p>
-    </div>
-    <div hidden><label>Leave this empty <input id="website" type="text" tabindex="-1" autocomplete="off"></label></div>
-    <div>
-      <button class="go" id="send">Send in my game</button>
-      <p class="error" id="send-error" role="alert"></p>
-    </div>
-  </form>
-
-  <section class="sent" id="sent" tabindex="-1" hidden>
-    <h2 id="sent-title"></h2>
-    <p>Belle draws games at random, so it can come up any time. Keep an eye on the videos.</p>
-    <button type="button" id="another">Send in another game</button>
-  </section>
+  </div>
 </main>
 <script type="module">
-import { loadSite, loadGames, send, checkLink, el, shellColor } from './assets/shared.mjs';
+import { loadSite, loadGames, send, checkLink, el } from './assets/shared.mjs';
+import { LANGS, HTML_LANG, TEXT, EMOJI, pickLanguage } from './assets/i18n.mjs';
 const $ = id => document.getElementById(id);
 const form = $('form');
+const FIELDS = ['url', 'title', 'creator', 'genre', 'permission'];
+let lang = pickLanguage(), t = TEXT[lang], errors = {}, waiting = 0, sending = false, sentTitle = '', show3d = null;
 const site = await loadSite('./');
 
-for (const g of site.genres) {
-  $('belt').append(el('label', { className: 'shell ' + shellColor(site.genres, g) }, el('input', { type: 'radio', name: 'genre', value: g }), el('span', {}, g)));
+for (const [code, name] of Object.entries(LANGS)) {
+  $('langs').append(el('button', { type: 'button', textContent: name, lang: HTML_LANG[code], value: code, onclick: () => {
+    lang = code; t = TEXT[lang];
+    try { localStorage.setItem('quick-draw-language', lang); } catch { /* private mode */ }
+    translate();
+  } }));
 }
-if (site.backend) loadGames(site).then(games => {
-  if (!games?.length) return;
-  $('count').textContent = games.length === 1 ? '1 game is waiting for its turn.' : `${games.length} games are waiting for their turn.`;
-  $('count').hidden = false;
-});
+site.genres.forEach((g, i) => $('belt').append(el('label', { className: `shell h${i % 8}` },
+  el('input', { type: 'radio', name: 'genre', value: g }), el('span', {}, el('span', { className: 'name' }), el('i', { ariaHidden: 'true' }, EMOJI[g] || '✨')))));
+
+function translate() {
+  document.documentElement.lang = HTML_LANG[lang];
+  document.title = t.pageTitle;
+  $('langs').setAttribute('aria-label', t.language);
+  for (const b of $('langs').children) b.setAttribute('aria-pressed', b.value === lang);
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = t[n.dataset.t];
+  for (const r of form.genre) r.parentElement.querySelector('.name').textContent = t.genres[r.value] || r.value;
+  $('count').hidden = !waiting; $('count').textContent = waiting ? t.count(waiting) : '';
+  $('send').textContent = sending ? t.sending : t.send;
+  $('sent-title').textContent = sentTitle ? t.sent(sentTitle) : '';
+  showErrors();
+  print(); measure();
+}
 
 const one = id => $(id).value.replace(/\s+/g, ' ').trim();
-const FIELDS = ['url', 'title', 'creator', 'genre', 'permission'];
-
-function problems(g) {
-  const e = {}, link = checkLink(g.url);
-  if (link.error) e.url = link.error; else g.url = link.url;
-  if (!g.title) e.title = 'Add the title of your game.';
-  if (!g.creator) e.creator = 'Add your name so Belle can shout you out.';
-  if (!g.genre) e.genre = 'Pick a genre.';
-  if (!$('permission').checked) e.permission = 'Tick this so the video can go online.';
-  return e;
-}
-function show(e) {
-  for (const id of FIELDS) {
-    $(id + '-error').textContent = e[id] || '';
-    if (id !== 'genre') $(id).setAttribute('aria-invalid', !!e[id]);
+const say = e => { if (!e) return ''; const m = t.errors[e.code] || e.error || t.errors.generic; return typeof m === 'function' ? m(e.title) : m; };
+function showErrors() {
+  for (const id of [...FIELDS, 'send']) {
+    const text = say(errors[id]);
+    if ($(id + '-error').textContent !== text) $(id + '-error').textContent = text;
+    if (id !== 'genre' && id !== 'send') $(id).setAttribute('aria-invalid', !!errors[id]);
   }
+}
+function fail(e) {
+  errors = e; showErrors();
   const first = FIELDS.find(id => e[id]);
   if (first) (first === 'genre' ? form.genre[0] : $(first)).focus();
-  return !first;
 }
-// Clear errors while typing, not on leaving the field, so the send button
-// doesn't move away under the cursor.
+
 form.addEventListener('input', ev => {
   const id = ev.target.name;
-  if (!FIELDS.includes(id)) return;
-  $(id + '-error').textContent = '';
-  if (id !== 'genre') $(id).setAttribute('aria-invalid', 'false');
+  if (errors[id] || errors.send) { delete errors[id]; delete errors.send; showErrors(); }
+  if (id === 'title' || id === 'creator') { print(); show3d?.poke(.7); }
+  if (id === 'genre') { print(); show3d?.twirl(); }
 });
 $('url').addEventListener('change', () => {
   const { error } = checkLink(one('url'));
-  if (error && one('url')) { $('url-error').textContent = error; $('url').setAttribute('aria-invalid', 'true'); }
+  if (one('url')) { if (error) { errors.url = { code: error }; showErrors(); } else show3d?.poke(); }
 });
 form.addEventListener('submit', async ev => {
   ev.preventDefault();
+  if (sending) return;
   const g = { url: one('url'), title: one('title'), creator: one('creator'), genre: form.genre.value, website: $('website').value };
-  $('send-error').textContent = '';
-  if (!show(problems(g))) return;
-  if (!site.backend) { $('send-error').textContent = 'Submissions are not open yet. Check back soon.'; return; }
-  $('send').disabled = true; $('send').textContent = 'Sending...';
-  try {
-    const r = await send(site, { action: 'submit', ...g });
-    if (r.ok) {
-      $('sent-title').textContent = `${g.title} is in the draw`;
-      form.hidden = true; $('sent').hidden = false; $('sent').focus();
-    } else if (r.field) show({ [r.field]: r.error });
-    else $('send-error').textContent = r.error;
-  } catch {
-    $('send-error').textContent = "Your game didn't go through. Check your connection and press the button again.";
-  }
-  $('send').disabled = false; $('send').textContent = 'Send in my game';
+  const e = {}, link = checkLink(g.url);
+  if (link.error) e.url = { code: link.error }; else g.url = link.url;
+  if (!g.title) e.title = { code: 'noTitle' };
+  if (!g.creator) e.creator = { code: 'noCreator' };
+  if (!g.genre) e.genre = { code: 'noGenre' };
+  if (!$('permission').checked) e.permission = { code: 'noPermission' };
+  if (!site.backend) e.send = { code: 'closed' };
+  if (Object.keys(e).length) { show3d?.dud(); return fail(e); }
+  fail({}); sending = true; $('send').disabled = true; $('send').textContent = t.sending; show3d?.charge();
+  let r;
+  try { r = await send(site, { action: 'submit', ...g }); } catch { r = { code: 'offline' }; }
+  sending = false; $('send').disabled = false; $('send').textContent = t.send;
+  if (!r.ok) { show3d?.dud(); return fail({ [FIELDS.includes(r.field) ? r.field : 'send']: r }); }
+  waiting++; sentTitle = g.title;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('entry').hidden = true; $('sent').hidden = false; translate();
+  $('sent').focus({ preventScroll: true });
+  scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  show3d?.fire(() => {});
 });
 $('another').onclick = () => {
   const name = $('creator').value;
-  form.reset(); $('creator').value = name;
-  form.hidden = false; $('sent').hidden = true; $('url').focus();
+  form.reset(); $('creator').value = name; sentTitle = ''; errors = {};
+  $('entry').hidden = false; $('sent').hidden = true; translate();
+  $('url').focus();
 };
+
+// ---------- the show ----------
+const SYSTEM = "Bevan, 'Hiragino Sans', 'Apple SD Gothic Neo', 'PingFang SC', 'Yu Gothic', 'Malgun Gothic', 'Microsoft YaHei', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Noto Sans CJK SC', sans-serif";
+function print() {
+  if (!show3d) return;
+  const title = one('title'), genre = form.genre.value;
+  show3d.paint({ title, creator: one('creator'), placeholder: t.yourGame, hull: genre ? site.genres.indexOf(genre) : 0, emoji: EMOJI[genre],
+    font: title || lang === 'en' ? SYSTEM : `Head${lang.toUpperCase()}, ${SYSTEM}` });
+}
+let sizeKey = '';
+function measure(force) {
+  if (!show3d) return;
+  const w = document.documentElement.clientWidth, side = w >= 1000, h = side ? innerHeight : $('sky').clientHeight;
+  const head = document.querySelector('h1').getBoundingClientRect(), stage = $('stage').getBoundingClientRect();
+  const top = (head.bottom - stage.top) / h;
+  const focus = side ? { x: 0, w: $('ticket').getBoundingClientRect().left / w, y: Math.min(top, .5), h: 1 - Math.min(top, .5) }
+    : { x: 0, w: 1, y: top, h: Math.max(stage.height / h - top, .3) };
+  const key = JSON.stringify([w, h, focus]);
+  if (key !== sizeKey || force) { sizeKey = key; show3d.resize(w, h, focus); }
+}
+
+translate();
+if (site.backend) loadGames(site).then(games => { waiting += games?.length || 0; translate(); });
+
+try {
+  const { createScene } = await import('./assets/scene.js');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  show3d = createScene($('sky'), { still: calm.matches });
+  $('sky').show = show3d;
+  measure(true); print();
+  document.fonts.load('900 40px Bevan').then(() => document.fonts.ready).then(() => { print(); measure(); });
+  for (const f of ['HeadJA', 'HeadKO', 'HeadZH']) document.fonts.load(`900 40px ${f}`, 'AI').then(print);
+  addEventListener('resize', () => measure());
+  // Rest while nobody can see the show: other tab, or scrolled past it on a phone.
+  let inView = true;
+  const rest = () => show3d?.play(inView && !document.hidden);
+  document.addEventListener('visibilitychange', rest);
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; rest(); }).observe($('stage'));
+  $('sky').addEventListener('webglcontextlost', () => { show3d = null; document.documentElement.classList.add('no3d'); });
+  const stage = $('stage'); let from = null;
+  stage.addEventListener('pointerdown', e => { from = e.clientX; stage.setPointerCapture(e.pointerId); show3d?.grab(); });
+  stage.addEventListener('pointermove', e => { if (from !== null) { show3d?.drag(e.clientX - from); from = e.clientX; } });
+  for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, () => { from = null; show3d?.drop(); });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') show3d?.look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
+  rest();
+} catch (err) {
+  console.warn('No 3D here, the form works without it.', err);
+  document.documentElement.classList.add('no3d');
+}
 </script>
 </body>
 </html>

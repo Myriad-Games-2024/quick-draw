@@ -1,5 +1,6 @@
 // Quick Draw service (Cloudflare Worker with its own small database).
 // Takes in games, hands them to the booth, and lets the booth mark or block them.
+// Answers to creators are short codes; assets/i18n.mjs holds the sentences.
 import { DurableObject } from 'cloudflare:workers';
 
 // Fingerprint of the code in the private booth link. The code itself can't be
@@ -15,14 +16,14 @@ export default {
       if (request.method === 'GET') return answer({ games: await games.waiting() });
       if (request.method !== 'POST') return answer({ error: 'Not supported.' }, 405);
       const body = await request.text();
-      if (body.length > 5000) return answer({ error: 'That is too much text.' });
+      if (body.length > 5000) return answer({ code: 'generic', error: 'That is too much text.' });
       const data = JSON.parse(body);
       if (data.action === 'mark') return answer(await mark(data, games));
       if (data.action === 'submit') return answer(await submit(data, games, env, request.headers.get('cf-connecting-ip') || ''));
     } catch (err) {
       console.error(err);
     }
-    return answer({ error: 'Something went wrong. Try again in a minute.' }, request.method === 'GET' ? 500 : 200);
+    return answer({ code: 'generic', error: 'Something went wrong. Try again in a minute.' }, request.method === 'GET' ? 500 : 200);
   },
 };
 
@@ -54,11 +55,10 @@ export class Games extends DurableObject {
   refuse(link, name) {
     const [g] = this.sql.exec('SELECT title, status FROM games WHERE link_key = ? OR name_key = ?', link, name).toArray();
     if (g) {
-      return { field: 'url', error: g.status === 'blocked' ? "This game can't be added."
-        : g.status === 'waiting' ? `"${g.title}" is already in the draw.` : `"${g.title}" already had its turn.` };
+      return { field: 'url', code: g.status === 'blocked' ? 'blocked' : g.status === 'waiting' ? 'waiting' : 'played', title: g.status === 'blocked' ? '' : g.title };
     }
     const { n } = this.sql.exec('SELECT count(*) AS n FROM games WHERE added > ?', Date.now() - 3600_000).one();
-    return n >= MAX_PER_HOUR ? { error: 'Lots of games are coming in right now. Try again in an hour.' } : null;
+    return n >= MAX_PER_HOUR ? { code: 'busy' } : null;
   }
 
   add(game, link, name, embed) {
@@ -79,21 +79,21 @@ export class Games extends DurableObject {
 async function submit(data, games, env, ip) {
   if (data.website) return { ok: true }; // only spam bots fill in the hidden field
   const { success } = await env.LIMIT.limit({ key: ip });
-  if (!success) return { error: 'That was a lot of tries. Wait a minute, then send it again.' };
+  if (!success) return { code: 'tooFast' };
 
   const clean = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
   const game = { title: clean(data.title, 80), creator: clean(data.creator, 60), genre: clean(data.genre, 40), url: clean(data.url, 1000) };
-  if (!game.title) return { field: 'title', error: 'Add the title of your game.' };
-  if (!game.creator) return { field: 'creator', error: 'Add your name so Belle can shout you out.' };
-  if (!game.genre) return { field: 'genre', error: 'Pick a genre.' };
+  if (!game.title) return { field: 'title', code: 'noTitle' };
+  if (!game.creator) return { field: 'creator', code: 'noCreator' };
+  if (!game.genre) return { field: 'genre', code: 'noGenre' };
   const link = linkKey(game.url);
-  if (!link) return { field: 'url', error: 'That link is not complete. Copy it from the address bar.' };
+  if (!link) return { field: 'url', code: 'badUrl' };
   const name = nameKey(game);
 
   const no = await games.refuse(link, name);
   if (no) return no;
   const site = await checkSite(game.url);
-  if (site.error) return { field: 'url', error: site.error };
+  if (site.code) return { field: 'url', code: site.code };
   return games.add(game, link, name, site.embed);
 }
 
@@ -114,10 +114,10 @@ async function checkSite(url) {
     return { embed: false }; // slow or picky site: it still opens in its own window
   }
   r.body?.cancel().catch(() => {});
-  if (r.status === 530) return { error: 'That website could not be found. Check the link for typos.' };
-  if (r.status === 404 || r.status === 410) return { error: 'That link leads to a "page not found". Check it and make sure the game is public.' };
+  if (r.status === 530) return { code: 'noSite' };
+  if (r.status === 404 || r.status === 410) return { code: 'noPage' };
   const h = n => r.headers.get(n) || '';
-  if (r.ok && h('content-type') && !/html/i.test(h('content-type'))) return { error: 'That link is a download, not a page. The game has to run right in the browser.' };
+  if (r.ok && h('content-type') && !/html/i.test(h('content-type'))) return { code: 'download' };
   const rule = h('content-security-policy').match(/frame-ancestors([^;,]*)/i);
   const allowed = !rule || rule[1].trim().toLowerCase().split(/\s+/).some(a => a === '*' || a === 'https:' || /^(https:\/\/)?\*\.github\.io$/.test(a));
   return {
