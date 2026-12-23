@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Draw: get your AI-made game played by ShotgunBelle</title>
+<meta name="description" content="Made a browser game with AI? Send it in. ShotgunBelle draws games at random, plays them on video and gives honest feedback.">
+<meta property="og:title" content="Quick Draw with ShotgunBelle">
+<meta property="og:description" content="Made a browser game with AI? Send it in and get it played on video with honest feedback.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="submit">
+  <header>
+    <h1>Made a game with AI? Belle will play it.</h1>
+    <p>Send in your browser game. ShotgunBelle draws one at random, plays it on video and tells you what works and what to fix.</p>
+    <p id="count" hidden></p>
+  </header>
+
+  <form id="form" novalidate>
+    <div>
+      <label for="url">Link to your game <span class="hint">It has to run in the browser, with no download and no login.</span></label>
+      <input id="url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" aria-describedby="url-error">
+      <p class="error" id="url-error" role="alert"></p>
+    </div>
+    <div class="pair">
+      <div>
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" maxlength="80" autocomplete="off" aria-describedby="title-error">
+        <p class="error" id="title-error" role="alert"></p>
+      </div>
+      <div>
+        <label for="creator">Your name or @handle</label>
+        <input id="creator" name="creator" type="text" maxlength="60" aria-describedby="creator-error">
+        <p class="error" id="creator-error" role="alert"></p>
+      </div>
+    </div>
+    <fieldset aria-describedby="genre-error">
+      <legend>Genre <span class="hint">Pick the closest one. Every genre gets its turn.</span></legend>
+      <div class="belt" id="belt"></div>
+      <p class="error" id="genre-error" role="alert"></p>
+    </fieldset>
+    <div>
+      <label class="tick"><input type="checkbox" id="permission" name="permission" aria-describedby="permission-error"><span>I made this game, and ShotgunBelle may record it and publish the video.</span></label>
+      <p class="error" id="permission-error" role="alert"></p>
+    </div>
+    <div hidden><label>Leave this empty <input id="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <div>
+      <button class="go" id="send">Send in my game</button>
+      <p class="error" id="send-error" role="alert"></p>
+    </div>
+  </form>
+
+  <section class="sent" id="sent" tabindex="-1" hidden>
+    <h2 id="sent-title"></h2>
+    <p>Belle draws games at random, so it can come up any time. Keep an eye on the videos.</p>
+    <button type="button" id="another">Send in another game</button>
+  </section>
+</main>
+<script type="module">
+import { loadSite, loadGames, send, checkLink, el, shellColor } from './assets/shared.mjs';
+const $ = id => document.getElementById(id);
+const form = $('form');
+const site = await loadSite('./');
+
+for (const g of site.genres) {
+  $('belt').append(el('label', { className: 'shell ' + shellColor(site.genres, g) }, el('input', { type: 'radio', name: 'genre', value: g }), el('span', {}, g)));
+}
+if (site.backend) loadGames(site).then(games => {
+  if (!games?.length) return;
+  $('count').textContent = games.length === 1 ? '1 game is waiting for its turn.' : `${games.length} games are waiting for their turn.`;
+  $('count').hidden = false;
+});
+
+const one = id => $(id).value.replace(/\s+/g, ' ').trim();
+const FIELDS = ['url', 'title', 'creator', 'genre', 'permission'];
+
+function problems(g) {
+  const e = {}, link = checkLink(g.url);
+  if (link.error) e.url = link.error; else g.url = link.url;
+  if (!g.title) e.title = 'Add the title of your game.';
+  if (!g.creator) e.creator = 'Add your name so Belle can shout you out.';
+  if (!g.genre) e.genre = 'Pick a genre.';
+  if (!$('permission').checked) e.permission = 'Tick this so the video can go online.';
+  return e;
+}
+function show(e) {
+  for (const id of FIELDS) {
+    $(id + '-error').textContent = e[id] || '';
+    if (id !== 'genre') $(id).setAttribute('aria-invalid', !!e[id]);
+  }
+  const first = FIELDS.find(id => e[id]);
+  if (first) (first === 'genre' ? form.genre[0] : $(first)).focus();
+  return !first;
+}
+// Clear errors while typing, not on leaving the field, so the send button
+// doesn't move away under the cursor.
+form.addEventListener('input', ev => {
+  const id = ev.target.name;
+  if (!FIELDS.includes(id)) return;
+  $(id + '-error').textContent = '';
+  if (id !== 'genre') $(id).setAttribute('aria-invalid', 'false');
+});
+$('url').addEventListener('change', () => {
+  const { error } = checkLink(one('url'));
+  if (error && one('url')) { $('url-error').textContent = error; $('url').setAttribute('aria-invalid', 'true'); }
+});
+form.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const g = { url: one('url'), title: one('title'), creator: one('creator'), genre: form.genre.value, website: $('website').value };
+  $('send-error').textContent = '';
+  if (!show(problems(g))) return;
+  if (!site.backend) { $('send-error').textContent = 'Submissions are not open yet. Check back soon.'; return; }
+  $('send').disabled = true; $('send').textContent = 'Sending...';
+  try {
+    const r = await send(site, { action: 'submit', ...g });
+    if (r.ok) {
+      $('sent-title').textContent = `${g.title} is in the draw`;
+      form.hidden = true; $('sent').hidden = false; $('sent').focus();
+    } else if (r.field) show({ [r.field]: r.error });
+    else $('send-error').textContent = r.error;
+  } catch {
+    $('send-error').textContent = "Your game didn't go through. Check your connection and press the button again.";
+  }
+  $('send').disabled = false; $('send').textContent = 'Send in my game';
+});
+$('another').onclick = () => {
+  const name = $('creator').value;
+  form.reset(); $('creator').value = name;
+  form.hidden = false; $('sent').hidden = true; $('url').focus();
+};
+</script>
+</body>
+</html>

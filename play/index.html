@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quick Draw booth</title>
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="booth">
+<main id="app" style="display:contents"></main>
+<script type="module">
+import { loadSite, loadGames, send, el, shellColor } from '../assets/shared.mjs';
+import { drawGame, clock } from '../assets/draw.mjs';
+
+const app = document.getElementById('app');
+const KEY = 'quick-draw-booth';
+// status: id -> 'played' | 'broken'. session: the recording that is running.
+let state = { status: {}, genres: [], session: null };
+try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* start fresh */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* keeps working until reload */ } };
+
+// The private key comes in with the bookmark once, then leaves the address bar
+// so it never shows up in a recording.
+if (location.hash.length > 1) { state.key = location.hash.slice(1); save(); history.replaceState(null, '', location.pathname); }
+
+app.append(el('section', { className: 'screen' }, el('p', { className: 'by' }, 'Loading the games...')));
+const site = await loadSite('../');
+const games = site.backend ? await loadGames(site) : null;
+const byId = id => games?.find(g => g.id === id);
+let syncProblem = '';
+async function mark(id) {
+  if (!state.key) { syncProblem = 'Played games are only remembered in this browser. Open your private booth link once to save them in your sheet too.'; return; }
+  try {
+    const r = await send(site, { action: 'mark', key: state.key, id, status: state.status[id] });
+    if (!r.ok) syncProblem = r.error;
+  } catch { /* tried again next time the booth opens */ }
+}
+// Catch up on anything that didn't reach the sheet last time.
+await Promise.all((games || []).filter(g => state.status[g.id]).map(g => mark(g.id)));
+if (!state.key) await mark();
+const waiting = () => (games || []).filter(g => !state.status[g.id] && !state.session?.skipped.includes(g.id));
+const shell = (genre, text = genre, cls = '') => el('div', { className: `shell ${cls} ${shellColor(site.genres, genre)}` }, el('span', {}, text));
+const show = node => { clearInterval(ticker); app.replaceChildren(node); };
+const btn = (text, onclick, className = '') => el('button', { type: 'button', onclick, className }, text);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+let ticker, gameWindow;
+
+function ready() {
+  const list = waiting();
+  const message = (title, text, ...rest) => show(el('section', { className: 'screen' }, el('h1', {}, title), el('p', { className: 'by' }, text), ...rest));
+  if (!site.backend) return message('Not connected yet', 'Put the web app link from your Google Sheet into site.json.');
+  if (!games) return message("Can't load the games", 'Check your internet connection, then try again.', btn('Try again', () => location.reload(), 'go'));
+  if (!list.length) return message('No games waiting', 'Share the submit page to get some in.', el('a', { href: '../' }, new URL('../', location.href).href), btn('Check for new games', () => location.reload()));
+  const counts = site.genres.map(g => [g, list.filter(x => x.genre === g).length]).filter(c => c[1]);
+  show(el('section', { className: 'screen' },
+    el('h1', {}, `${plural(list.length, 'game')} loaded`),
+    el('ul', { className: 'rack' }, ...counts.map(([g, n]) => el('li', {}, shell(g, `${g}: ${n}`)))),
+    el('p', { className: 'by' }, 'Start your recording first, then press the button. The times for your video chapters count from there.'),
+    btn('Draw the first game', () => { state.session = { start: Date.now(), log: [], skipped: [], current: null }; next(); }, 'go'),
+    syncProblem ? el('p', { className: 'hint' }, syncProblem) : null));
+}
+
+function next() {
+  const s = state.session;
+  s.current = null; s.playing = false;
+  const game = drawGame(waiting(), state.genres);
+  if (!game) { save(); return finish(); }
+  state.genres = [...state.genres, game.genre].slice(-20);
+  s.current = game.id;
+  s.log.push({ id: game.id, title: game.title, creator: game.creator, at: Date.now() - s.start, result: 'open' });
+  save();
+  spin(game);
+}
+const entry = () => state.session.log.at(-1);
+
+function spin(game) {
+  const genres = [...new Set([...waiting().map(g => g.genre), game.genre])];
+  if (genres.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return card(game);
+  let i = 0;
+  const step = () => {
+    if (i++ > 11) return card(game);
+    show(el('section', { className: 'screen' }, shell(genres[i % genres.length], undefined, 'big')));
+    setTimeout(step, 45 + i * 9);
+  };
+  step();
+}
+
+function card(game) {
+  const play = btn('Play it', () => startGame(game), 'go');
+  show(el('section', { className: 'screen' },
+    shell(game.genre, undefined, 'big'),
+    el('h1', {}, game.title),
+    el('p', { className: 'by' }, `by ${game.creator}`),
+    el('div', { className: 'row' }, play, btn('Skip for today', () => { state.session.skipped.push(game.id); state.session.log.pop(); next(); }), btn('End session', () => { state.session.log.pop(); finish(); }))));
+  play.focus();
+}
+
+function openWindow(game) {
+  gameWindow = window.open('about:blank', 'quick-draw-game');
+  if (!gameWindow) return false;
+  try { gameWindow.opener = null; gameWindow.location = game.url; } catch { window.open(game.url, '_blank', 'noopener'); }
+  return true;
+}
+function closeWindow() { try { gameWindow?.close(); } catch { /* already gone */ } gameWindow = null; }
+
+function startGame(game, resumed) {
+  state.session.playing = true; save();
+  const stage = el('div', { className: 'stage' });
+  const own = btn('Own window', () => away(true));
+  const away = open => {
+    const ok = open ? openWindow(game) : true;
+    own.hidden = true;
+    stage.replaceChildren(el('div', { className: 'away' },
+      el('h2', {}, ok ? 'Playing in its own window' : 'Your browser blocked the window'),
+      el('p', {}, ok ? 'Come back to this one when you are done.' : 'Allow pop-ups for this page, then open the game again.'),
+      btn('Open the game again', () => away(true))));
+  };
+  const finishGame = result => { entry().result = result; state.status[game.id] = result; closeWindow(); save(); mark(game.id); };
+  const time = el('span', { className: 'clock', title: 'Session time' });
+  show(el('section', { className: 'playing' },
+    el('div', { className: 'bar' },
+      el('span', { className: 'name' }, el('b', {}, game.title), ` by ${game.creator}`), time,
+      own,
+      btn('Full screen', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
+      btn("Doesn't work", () => { finishGame('broken'); next(); }),
+      btn('End session', () => { finishGame('played'); finish(); }),
+      btn('Next game', () => { finishGame('played'); next(); }, 'next')),
+    stage));
+  const tick = () => { time.textContent = clock(Date.now() - state.session.start); };
+  tick(); ticker = setInterval(tick, 1000);
+  if (game.embed) {
+    // No camera, microphone or location for other people's games, and they
+    // can't steer the booth to another page.
+    const frame = el('iframe', { title: game.title, allow: 'autoplay; fullscreen; gamepad; clipboard-write' });
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-popups');
+    frame.src = game.url;
+    frame.onload = () => frame.focus();
+    stage.append(frame);
+    frame.focus();
+  } else away(!resumed);
+}
+
+function copyBtn(text, get) {
+  const b = btn(text, async () => {
+    try { await navigator.clipboard.writeText(get()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text and copy it'; }
+    setTimeout(() => { b.textContent = text; }, 1800);
+  });
+  return b;
+}
+
+function finish() {
+  const s = state.session;
+  s.current = null; s.done = true; save();
+  if (!s.log.length) { state.session = null; save(); return ready(); }
+  const chapters = s.log.map((l, i) => `${i ? clock(l.at) : '0:00'} ${l.title} by ${l.creator}`).join('\n');
+  const broken = s.log.filter(l => l.result === 'broken').map(l => `${l.title} by ${l.creator}`);
+  show(el('section', { className: 'screen wrap' },
+    el('h1', {}, `That's a wrap: ${plural(s.log.length, 'game')}`),
+    el('section', {}, el('h2', {}, 'Chapters for your video'),
+      el('textarea', { readOnly: true, value: chapters, rows: Math.min(16, s.log.length + 1), 'aria-label': 'Chapters' }), copyBtn('Copy chapters', () => chapters)),
+    broken.length ? el('p', {}, `Didn't work: ${broken.join(', ')}`) : null,
+    btn('Close this session', () => { state.session = null; save(); ready(); }, 'go')));
+}
+
+// Pick up where we were after a reload.
+const s = state.session, current = s && byId(s.current);
+if (s?.done) finish();
+else if (current) (s.playing ? startGame(current, true) : card(current));
+else if (s?.log.length) { if (entry().result === 'open') s.log.pop(); finish(); }
+else { state.session = null; ready(); }
+</script>
+</body>
+</html>
