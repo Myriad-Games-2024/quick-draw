@@ -7,8 +7,8 @@ import {
   TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 
-const INK = '#2a0a3c', PINK = '#ff3d81', SUN = '#ffd82e', ORANGE = '#ff8a1f', TEAL = '#17cbbd', SKY = '#8f5bff', WHITE = '#fff6fb';
-export const HULLS = ['#ff2e63', '#ffcf1f', '#12b8a6', '#ff7ac0', '#49b6ff', '#8a4dff', '#ff7a1a', '#7ed321'];
+const INK = '#1a0a07', RED = '#c4211a', SUN = '#ffb42a', ORANGE = '#d95f18', STEEL = '#5f6d74', NIGHT = '#2c3a47', WHITE = '#f7ecd6';
+export const HULLS = ['#b81f18', '#d99a1c', '#3f6b35', '#2b2b2e', '#2f5b85', '#7a2a1c', '#d2601a', '#5d6a3a'];
 const { lerp, clamp, damp } = MathUtils;
 const ease = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t));
 const back = t => (t = clamp(t, 0, 1), 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
@@ -43,7 +43,7 @@ export function createScene(canvas, { still = false } = {}) {
 
   // ---------- sky and ground: one drawing, always moving ----------
   const skyU = { t: { value: 0 }, res: { value: new Vector2(1, 1) }, c: { value: new Vector2(0.5, 0.5) }, kick: { value: 0 }, horizon: { value: 0.3 },
-    a: { value: new Color('#ff5fa2') }, b: { value: new Color('#ff9a3c') }, d: { value: new Color(SKY) }, g1: { value: new Color('#ff7a2b') }, g2: { value: new Color('#d92b7f') }, ink: { value: new Color('#5b1a86') } };
+    a: { value: new Color('#a81c14') }, b: { value: new Color('#dd5a14') }, d: { value: new Color('#3a0d0a') }, g1: { value: new Color('#a8501c') }, g2: { value: new Color('#6e2612') }, ink: { value: new Color('#1f0906') } };
   const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: skyU,
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 1., 1.); }',
@@ -87,7 +87,7 @@ export function createScene(canvas, { still = false } = {}) {
     return g;
   };
   const shades = () => {
-    const g = new Group(), black = toon('#1b0628');
+    const g = new Group(), black = toon('#120806');
     for (const s of [-1, 1]) { const l = add(g, new SphereGeometry(.3, 20, 14), black, s * .34, 0, 0, 0); l.scale.set(1, .74, .3); const gl = add(g, new SphereGeometry(.07, 10, 8), flat(WHITE), s * .34 - .1, .08, .08, 0); gl.scale.set(1.6, 1, .3); }
     add(g, new CylinderGeometry(.045, .045, .3, 8), black, 0, .04, 0, 0).rotation.z = Math.PI / 2;
     return g;
@@ -114,23 +114,23 @@ export function createScene(canvas, { still = false } = {}) {
     for (let i = 0; i < 9; i++) { const sp = add(body, new ConeGeometry(.035, .16, 5), flat(WHITE), Math.sin(i * 2.4) * .42, .5 + (i % 5) * .27, .36 + Math.cos(i) * .05, 0); sp.rotation.x = 1.4; }
     cacti.push({ g, body, arms, h, o: x });
   };
-  cactus(-3.5, -2.6, 1.05, '#16b86a', '#8a4dff'); cactus(3.5, -3.2, 1.2, '#0fa39a', '#ff8a1f'); cactus(-6.6, -6, 1.3, '#46c93a', '#ff3d81'); cactus(7, -6.4, 1.4, '#16b86a', '#ffd82e');
+  cactus(-3.5, -2.6, 1.05, '#3f7038', '#4a2c1a'); cactus(3.5, -3.2, 1.2, '#35603a', '#2b2422'); cactus(-6.6, -6, 1.3, '#55803a', '#7a4522'); cactus(7, -6.4, 1.4, '#3f7038', '#b98a4e');
 
   // ---------- a cow having the best day of its life ----------
   const ufo = new Group(); scene.add(ufo);
-  add(ufo, new SphereGeometry(.5, 24, 14, 0, 7, 0, 1.6), toon('#8ff0ff', { transparent: true, opacity: .8 }), 0, .12, 0, .04);
-  add(ufo, new LatheGeometry([[0, -.3], [.5, -.26], [1.25, 0], [1.25, .08], [.5, .22], [0, .22]].map(p => new Vector2(...p)), 32), PINK, 0, 0, 0, .05);
+  add(ufo, new SphereGeometry(.5, 24, 14, 0, 7, 0, 1.6), toon('#cfe3df', { transparent: true, opacity: .8 }), 0, .12, 0, .04);
+  add(ufo, new LatheGeometry([[0, -.3], [.5, -.26], [1.25, 0], [1.25, .08], [.5, .22], [0, .22]].map(p => new Vector2(...p)), 32), '#7d8a90', 0, 0, 0, .05);
   const bulbs = Array.from({ length: 8 }, (_, i) => add(ufo, new SphereGeometry(.1, 10, 8), flat(SUN), Math.cos(i * .785) * 1.06, .0, Math.sin(i * .785) * 1.06, .025));
-  const beam = add(ufo, new CylinderGeometry(.3, 1.05, 2.5, 24, 1, true), new MeshBasicMaterial({ color: '#fff27a', transparent: true, opacity: .42, side: DoubleSide, depthWrite: false }), 0, -1.5, 0, 0);
+  const beam = add(ufo, new CylinderGeometry(.3, 1.05, 2.5, 24, 1, true), new MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: .42, side: DoubleSide, depthWrite: false }), 0, -1.5, 0, 0);
   const cow = new Group(); cow.position.y = -1.7; ufo.add(cow);
   const cowBody = add(cow, new CapsuleGeometry(.3, .5, 8, 18), WHITE, 0, 0, 0, .04); cowBody.rotation.z = Math.PI / 2;
   for (const [x, y, z, r] of [[.15, .15, .22, .15], [-.25, .05, .25, .12], [-.05, .27, -.05, .16]]) add(cow, new SphereGeometry(r, 12, 10), INK, x, y, z, 0);
   const cowHead = add(cow, new SphereGeometry(.23, 18, 14), WHITE, .62, .24, 0, .035);
-  add(cowHead, new SphereGeometry(.14, 14, 10), '#ff9cc4', .17, -.06, 0, .025);
+  add(cowHead, new SphereGeometry(.14, 14, 10), '#d98f7c', .17, -.06, 0, .025);
   for (const s of [-1, 1]) { add(cowHead, new ConeGeometry(.05, .2, 8), SUN, 0, .25, s * .12, .02); add(cowHead, new SphereGeometry(.04, 8, 8), INK, .12, .1, s * .13, 0); for (const x of [-.28, .28]) add(cow, new CapsuleGeometry(.07, .25, 4, 10), WHITE, x, -.38, s * .16, .03).rotation.z = x * 1.6; }
 
   // ---------- planets ----------
-  const planets = [[-5.2, 4.4, -7, .8, TEAL, ORANGE], [5.4, 4.9, -8, 1.05, SKY, SUN]].map(([x, y, z, r, c1, c2]) => {
+  const planets = [[-5.2, 4.4, -7, .8, STEEL, ORANGE], [5.4, 4.9, -8, 1.05, NIGHT, SUN]].map(([x, y, z, r, c1, c2]) => {
     const g = new Group(); g.position.set(x, y, z); scene.add(g);
     add(g, new SphereGeometry(r, 28, 20), c1, 0, 0, 0, .06);
     const ring = add(g, new TorusGeometry(r * 1.55, r * .13, 8, 48), c2, 0, 0, 0, .05); ring.rotation.x = 1.25; ring.scale.z = .5;
@@ -140,7 +140,7 @@ export function createScene(canvas, { still = false } = {}) {
   // ---------- ShotgunBelle herself, a cutout standing behind the shell ----------
   const belle = new Group(); belle.visible = false; scene.add(belle);
   const BELLE_Z = -1.3, belleLook = { h: 1, hop: 0, hopV: 0, x: 0, floor: 0, ratio: 947 / 1309 };
-  const belleTex = new TextureLoader().load(new URL('./belle.webp?v=3', import.meta.url).href, () => {
+  const belleTex = new TextureLoader().load(new URL('./belle.webp?v=4', import.meta.url).href, () => {
     const cut = new Mesh(new PlaneGeometry(belleLook.ratio, 1).translate(0, .5, 0), new MeshBasicMaterial({ map: belleTex, transparent: true }));
     belle.add(cut); belle.visible = true; step(0); draw();
   });
@@ -156,10 +156,10 @@ export function createScene(canvas, { still = false } = {}) {
   const crimp = toon(HULLS[0]);
   add(shell, new LatheGeometry([[0, .0], [.25, .02], [.62, .16], [R, .1], [R, -.1]].map(p => new Vector2(...p)).reverse(), 56), crimp, 0, .35 + L / 2, 0, .06);
   for (let i = 0; i < 6; i++) { const f = add(shell, new CapsuleGeometry(.03, .5, 3, 6), INK, Math.cos(i * 1.047) * .34, .35 + L / 2 + .1, Math.sin(i * 1.047) * .34, 0); f.rotation.set(0, -i * 1.047, 1.4); }
-  const brass = toon('#ffb921');
+  const brass = toon('#d9992a');
   add(shell, new LatheGeometry([[0, 0], [.98, 0], [1, .06], [1, .16], [.9, .22], [.88, .3], [.88, 1.0], [.84, 1.05]].map(([r, y]) => new Vector2(r * .98, y)), 56), brass, 0, -L / 2 - .35, 0, .06);
-  add(shell, new TorusGeometry(R * 1.05, .045, 8, 56), '#ffe07a', 0, -L / 2 + .3, 0, 0).rotation.x = Math.PI / 2;
-  add(shell, new CylinderGeometry(.24, .24, .1, 24), '#ff7a1a', 0, -L / 2 - .37, 0, .04);
+  add(shell, new TorusGeometry(R * 1.05, .045, 8, 56), '#f2c661', 0, -L / 2 + .3, 0, 0).rotation.x = Math.PI / 2;
+  add(shell, new CylinderGeometry(.24, .24, .1, 24), '#a8631c', 0, -L / 2 - .37, 0, .04);
 
   function paint({ title, creator, placeholder, hull, emoji, font }) {
     const W = label.width, H = label.height, base = HULLS[hull % HULLS.length];
@@ -205,24 +205,24 @@ export function createScene(canvas, { still = false } = {}) {
   const gun = new Group(); gun.visible = false; scene.add(gun);
   const barrels = new Group(); gun.add(barrels);
   for (const s of [-1, 1]) {
-    add(barrels, new CylinderGeometry(.62, .66, 6.4, 30, 1, true), toon('#6a4bd8', { side: DoubleSide }), s * .66, 3.2, 0, .06);
+    add(barrels, new CylinderGeometry(.62, .66, 6.4, 30, 1, true), toon('#4d565e', { side: DoubleSide }), s * .66, 3.2, 0, .06);
     add(barrels, new TorusGeometry(.62, .1, 10, 34), SUN, s * .66, 6.4, 0, .04).rotation.x = Math.PI / 2;
-    add(barrels, new CylinderGeometry(.56, .56, .1, 24), flat('#16041f'), s * .66, 6.2, 0, 0);
+    add(barrels, new CylinderGeometry(.56, .56, .1, 24), flat('#0b0504'), s * .66, 6.2, 0, 0);
   }
-  add(barrels, new CapsuleGeometry(.5, 1.8, 6, 18), '#c2562a', 0, 1.7, .5, .06).scale.x = 1.7;
+  add(barrels, new CapsuleGeometry(.5, 1.8, 6, 18), '#7b4020', 0, 1.7, .5, .06).scale.x = 1.7;
   const stock = new Shape(); stock.moveTo(-.9, 0); stock.lineTo(.9, 0); stock.lineTo(1, -1.3); stock.bezierCurveTo(1.1, -2.4, 1.6, -3.2, 1.8, -4.6); stock.lineTo(-1.8, -4.6); stock.bezierCurveTo(-1.6, -3.2, -1.1, -2.4, -1, -1.3);
-  add(gun, new ExtrudeGeometry(stock, { depth: .7, bevelSize: .2, bevelThickness: .2, bevelSegments: 4 }).translate(0, 0, -.35), '#c2562a', 0, 0, 0, .07);
-  add(gun, new SphereGeometry(1, 28, 18), '#ffb921', 0, -.1, 0, .06).scale.set(1.35, .55, .8);
+  add(gun, new ExtrudeGeometry(stock, { depth: .7, bevelSize: .2, bevelThickness: .2, bevelSegments: 4 }).translate(0, 0, -.35), '#7b4020', 0, 0, 0, .07);
+  add(gun, new SphereGeometry(1, 28, 18), '#d9992a', 0, -.1, 0, .06).scale.set(1.35, .55, .8);
 
   // ---------- bang ----------
   const starShape = (n, r1, r2) => { const s = new Shape(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = i / n * Math.PI; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return s; };
   const flash = new Group(); flash.visible = false; scene.add(flash);
-  [[INK, 3.4], [PINK, 3.1], [SUN, 2.4], [WHITE, 1.5]].forEach(([c, s], i) => { const m = new Mesh(new ExtrudeGeometry(starShape(11, 1, .56), { depth: .01, bevelEnabled: false }), new MeshBasicMaterial({ color: c, depthTest: false })); m.scale.setScalar(s); m.position.z = i * .02; m.renderOrder = 20 + i; flash.add(m); });
+  [[INK, 3.4], [RED, 3.1], [SUN, 2.4], [WHITE, 1.5]].forEach(([c, s], i) => { const m = new Mesh(new ExtrudeGeometry(starShape(11, 1, .56), { depth: .01, bevelEnabled: false }), new MeshBasicMaterial({ color: c, depthTest: false })); m.scale.setScalar(s); m.position.z = i * .02; m.renderOrder = 20 + i; flash.add(m); });
   const N = 240, bits = [];
   const kinds = [new ExtrudeGeometry(starShape(5, .2, .09), { depth: .06, bevelEnabled: false }), new CapsuleGeometry(.08, .2, 4, 10), new TorusGeometry(.13, .05, 6, 14, 4.4)].map(geo => {
     const m = new InstancedMesh(geo, toon('#ffffff'), N / 3); m.frustumCulled = false; m.visible = false; scene.add(m); return m;
   });
-  for (let i = 0; i < N; i++) { const k = kinds[i % 3], idx = Math.floor(i / 3); k.setColorAt(idx, new Color([PINK, SUN, TEAL, ORANGE, WHITE, SKY, '#49b6ff'][i % 7])); bits.push({ k, idx, p: new Vector3(), v: new Vector3(), r: new Vector3(), s: 1 }); }
+  for (let i = 0; i < N; i++) { const k = kinds[i % 3], idx = Math.floor(i / 3); k.setColorAt(idx, new Color([RED, SUN, ORANGE, WHITE, '#7b4020', STEEL, '#ffd98a'][i % 7])); bits.push({ k, idx, p: new Vector3(), v: new Vector3(), r: new Vector3(), s: 1 }); }
   const puffs = Array.from({ length: 9 }, () => { const m = add(scene, new IcosahedronGeometry(.4, 2), WHITE, 0, 0, 0, .05); m.visible = false; return m; });
 
   // ---------- how it all moves ----------
