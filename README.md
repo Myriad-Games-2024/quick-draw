@@ -14,3 +14,4 @@ To throw out junk, open your private booth link and press **Check the waiting ga
 - `design/scene.src.mjs` is the 3D show. The first lines say how to build it into `assets/scene.js`.
 - The `head-*.woff2` fonts only hold the letters used in the headline and buttons. If you change those words, add the new letters too.
 - Fonts: Bevan, Cabin, Dela Gothic One, Black Han Sans and Noto Sans SC, all under the SIL Open Font License. 3D by three.js (MIT).
+- After changing a file in `assets`, raise the `?v=` numbers in `index.html` and `design/scene.src.mjs`, so browsers don't keep showing the old one.

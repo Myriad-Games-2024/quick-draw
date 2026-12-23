@@ -93,12 +93,9 @@ export function createScene(canvas, { still = false } = {}) {
     return g;
   };
 
-  // ---------- the sun, who dresses for the occasion ----------
+  // ---------- the sun, right behind Belle's head ----------
   const sun = new Group(); sun.position.set(0, 1.4, -9); scene.add(sun);
-  add(sun, new SphereGeometry(2.7, 40, 28), SUN, 0, 0, 0, .1);
-  const sunHat = hat('#ff3d81'); sunHat.scale.setScalar(2.5); sunHat.position.set(.35, 2.05, .3); sunHat.rotation.set(.12, 0, -.16); sun.add(sunHat);
-  const sunShades = shades(); sunShades.scale.setScalar(2.3); sunShades.position.set(0, .55, 2.6); sun.add(sunShades);
-  const grin = add(sun, new TorusGeometry(.95, .1, 10, 30, Math.PI), INK, 0, -.35, 2.45, 0); grin.rotation.z = Math.PI;
+  add(sun, new SphereGeometry(2.7, 40, 28), flat(SUN), 0, 0, 0, .1);
 
   // ---------- dancing cacti ----------
   const cacti = [];
@@ -143,7 +140,7 @@ export function createScene(canvas, { still = false } = {}) {
   // ---------- ShotgunBelle herself, a cutout standing behind the shell ----------
   const belle = new Group(); belle.visible = false; scene.add(belle);
   const BELLE_Z = -1.3, belleLook = { h: 1, hop: 0, hopV: 0, x: 0, floor: 0, ratio: 947 / 1309 };
-  const belleTex = new TextureLoader().load(new URL('./belle.webp', import.meta.url).href, () => {
+  const belleTex = new TextureLoader().load(new URL('./belle.webp?v=3', import.meta.url).href, () => {
     const cut = new Mesh(new PlaneGeometry(belleLook.ratio, 1).translate(0, .5, 0), new MeshBasicMaterial({ map: belleTex, transparent: true }));
     belle.add(cut); belle.visible = true; step(0); draw();
   });
@@ -244,7 +241,7 @@ export function createScene(canvas, { still = false } = {}) {
     clock += dt; since += dt;
     skyU.t.value = clock;
     const beat = clock * 4.2;
-    sun.rotation.z = Math.sin(beat / 4) * .06; sun.position.x = wide ? -3.3 : -1.7; sun.scale.setScalar(wide ? .74 : .6); sun.position.y = (wide ? .5 : 1.6) + Math.sin(beat / 2) * .1; sunHat.position.y = 2.05 + Math.max(0, Math.sin(beat)) * .16;
+    sun.scale.setScalar(belleLook.h * .2 * (1 + Math.sin(beat / 2) * .02)); sun.position.set(belleLook.x * 1.7, .6 + (belleLook.floor + belleLook.h * .68 - .6) * 1.68, -9);
     for (const c of cacti) {
       const q = beat + c.o;
       c.body.rotation.z = Math.sin(q) * .13; c.body.scale.set(1 + Math.sin(q * 2) * .03, 1 - Math.sin(q * 2) * .045, 1);

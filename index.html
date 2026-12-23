@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quick Draw: get your AI-made game played by ShotgunBelle</title>
-<meta name="description" content="Made a browser game with AI? Send it in. ShotgunBelle draws games at random, plays them on video and gives honest feedback.">
+<meta name="description" content="Made a browser game with AI? Send it in. ShotgunBelle plays it on video like her own games and gives feedback like she gives her AI.">
 <meta property="og:title" content="Quick Draw with ShotgunBelle">
-<meta property="og:description" content="Made a browser game with AI? Send it in and get it played on video with honest feedback.">
-<meta property="og:image" content="https://myriad-games-2024.github.io/quick-draw/assets/card-en.jpg">
+<meta property="og:description" content="Send in your browser game. Belle plays it like her own and gives feedback like she gives her AI.">
+<meta property="og:image" content="https://myriad-games-2024.github.io/quick-draw/assets/card-en.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ff5fa2">
 <link rel="alternate" hreflang="en" href="?lang=en"><link rel="alternate" hreflang="ja" href="?lang=ja"><link rel="alternate" hreflang="ko" href="?lang=ko"><link rel="alternate" hreflang="zh-Hans" href="?lang=zh">
 <link rel="icon" href="assets/icon.svg">
-<link rel="stylesheet" href="assets/submit.css">
+<link rel="stylesheet" href="assets/submit.css?v=3">
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -66,8 +66,8 @@
   </div>
 </main>
 <script type="module">
-import { loadSite, loadGames, send, checkLink, el } from './assets/shared.mjs';
-import { LANGS, HTML_LANG, TEXT, EMOJI, pickLanguage } from './assets/i18n.mjs';
+import { loadSite, loadGames, send, checkLink, el } from './assets/shared.mjs?v=3';
+import { LANGS, HTML_LANG, TEXT, EMOJI, pickLanguage } from './assets/i18n.mjs?v=3';
 const $ = id => document.getElementById(id);
 const form = $('form');
 const FIELDS = ['url', 'title', 'creator', 'genre', 'permission'];
@@ -178,7 +178,7 @@ translate();
 if (site.backend) loadGames(site).then(games => { waiting += games?.length || 0; translate(); });
 
 try {
-  const { createScene } = await import('./assets/scene.js');
+  const { createScene } = await import('./assets/scene.js?v=3');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   show3d = createScene($('sky'), { still: calm.matches });
   $('sky').show = show3d;
