@@ -11,7 +11,7 @@
 <body class="booth">
 <main id="app" style="display:contents"></main>
 <script type="module">
-import { loadSite, loadGames, send, el, shellColor } from '../assets/shared.mjs';
+import { loadSite, loadGames, send, checkLink, el, shellColor } from '../assets/shared.mjs';
 import { drawGame, clock } from '../assets/draw.mjs';
 
 const app = document.getElementById('app');
@@ -31,13 +31,13 @@ const games = site.backend ? await loadGames(site) : null;
 const byId = id => games?.find(g => g.id === id);
 let syncProblem = '';
 async function mark(id) {
-  if (!state.key) { syncProblem = 'Played games are only remembered in this browser. Open your private booth link once to save them in your sheet too.'; return; }
+  if (!state.key) { syncProblem = 'Played games are only remembered in this browser. Open your private booth link once to save them for good.'; return; }
   try {
     const r = await send(site, { action: 'mark', key: state.key, id, status: state.status[id] });
     if (!r.ok) syncProblem = r.error;
   } catch { /* tried again next time the booth opens */ }
 }
-// Catch up on anything that didn't reach the sheet last time.
+// Catch up on anything that didn't reach the service last time.
 await Promise.all((games || []).filter(g => state.status[g.id]).map(g => mark(g.id)));
 if (!state.key) await mark();
 const waiting = () => (games || []).filter(g => !state.status[g.id] && !state.session?.skipped.includes(g.id));
@@ -50,16 +50,43 @@ let ticker, gameWindow;
 function ready() {
   const list = waiting();
   const message = (title, text, ...rest) => show(el('section', { className: 'screen' }, el('h1', {}, title), el('p', { className: 'by' }, text), ...rest));
-  if (!site.backend) return message('Not connected yet', 'Put the web app link from your Google Sheet into site.json.');
+  if (!site.backend) return message('Not connected yet', 'The game list is still being set up.');
   if (!games) return message("Can't load the games", 'Check your internet connection, then try again.', btn('Try again', () => location.reload(), 'go'));
   if (!list.length) return message('No games waiting', 'Share the submit page to get some in.', el('a', { href: '../' }, new URL('../', location.href).href), btn('Check for new games', () => location.reload()));
+  const review = state.key ? btn('Check the waiting games', () => check(list)) : null;
   const counts = site.genres.map(g => [g, list.filter(x => x.genre === g).length]).filter(c => c[1]);
   show(el('section', { className: 'screen' },
     el('h1', {}, `${plural(list.length, 'game')} loaded`),
     el('ul', { className: 'rack' }, ...counts.map(([g, n]) => el('li', {}, shell(g, `${g}: ${n}`)))),
     el('p', { className: 'by' }, 'Start your recording first, then press the button. The times for your video chapters count from there.'),
     btn('Draw the first game', () => { state.session = { start: Date.now(), log: [], skipped: [], current: null }; next(); }, 'go'),
+    review,
     syncProblem ? el('p', { className: 'hint' }, syncProblem) : null));
+}
+
+// Everything that is waiting, with a way to throw out junk before recording.
+function check(list) {
+  show(el('section', { className: 'screen wrap' },
+    el('h1', {}, 'Waiting games'),
+    el('p', {}, 'Block what you never want to see. A blocked game stays out, even if somebody sends it again.'),
+    btn('Back', ready),
+    ...list.map(g => {
+      const block = btn('Block', async () => {
+        const status = state.status[g.id] === 'blocked' ? 'waiting' : 'blocked';
+        block.disabled = true;
+        try {
+          const r = await send(site, { action: 'mark', key: state.key, id: g.id, status });
+          if (r.ok) { if (status === 'blocked') state.status[g.id] = status; else delete state.status[g.id]; save(); note.textContent = ''; }
+          else note.textContent = r.error;
+        } catch { note.textContent = "That didn't go through. Try again."; }
+        block.disabled = false;
+        block.textContent = state.status[g.id] === 'blocked' ? 'Undo block' : 'Block';
+      });
+      const note = el('p', { className: 'error' });
+      const safe = checkLink(g.url).url;
+      return el('div', { className: 'result' },
+        el('div', { className: 'about' }, el('b', {}, g.title), ` by ${g.creator}, ${g.genre}`, el('br'), safe ? el('a', { href: safe, target: '_blank', rel: 'noopener noreferrer' }, g.url) : g.url, note), block);
+    })));
 }
 
 function next() {

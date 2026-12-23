@@ -1,0 +1,13 @@
+{
+  "name": "quick-draw-service",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.45.0" },
+  "cloudflare": {
+    "bindings": {
+      "BOOTH_KEY": { "description": "The code after the # in your private booth link" },
+      "DB": { "description": "Stores the submitted games" }
+    }
+  }
+}
