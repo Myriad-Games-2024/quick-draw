@@ -68,7 +68,7 @@ function ready() {
 function check(list) {
   show(el('section', { className: 'screen wrap' },
     el('h1', {}, 'Waiting games'),
-    el('p', {}, 'Block what you never want to see. A blocked game stays out, even if somebody sends it again.'),
+    el('p', {}, 'Block keeps a game out for good, even if somebody sends it again. Delete takes it out too, but it can be sent in again.'),
     btn('Back', ready),
     ...list.map(g => {
       const block = btn('Block', async () => {
@@ -82,10 +82,19 @@ function check(list) {
         block.disabled = false;
         block.textContent = state.status[g.id] === 'blocked' ? 'Undo block' : 'Block';
       });
+      const remove = btn('Delete', async () => {
+        remove.disabled = block.disabled = true;
+        try {
+          const r = await send(site, { action: 'mark', key: state.key, id: g.id, status: 'removed' });
+          if (r.ok) { state.status[g.id] = 'removed'; save(); note.textContent = 'Deleted.'; block.hidden = remove.hidden = true; return; }
+          note.textContent = r.error;
+        } catch { note.textContent = "That didn't go through. Try again."; }
+        remove.disabled = block.disabled = false;
+      });
       const note = el('p', { className: 'error' });
       const safe = checkLink(g.url).url;
       return el('div', { className: 'result' },
-        el('div', { className: 'about' }, el('b', {}, g.title), ` by ${g.creator}, ${g.genre}`, el('br'), safe ? el('a', { href: safe, target: '_blank', rel: 'noopener noreferrer' }, g.url) : g.url, note), block);
+        el('div', { className: 'about' }, el('b', {}, g.title), ` by ${g.creator}, ${g.genre}`, el('br'), safe ? el('a', { href: safe, target: '_blank', rel: 'noopener noreferrer' }, g.url) : g.url, note), block, remove);
     })));
 }
 

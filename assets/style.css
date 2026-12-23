@@ -15,8 +15,8 @@ a { color: var(--thread); }
 button, .button { font: 700 1.125rem/1.2 Cabin, sans-serif; color: var(--chalk); background: var(--denim-deep); border: 2px solid var(--faded); border-radius: 6px; padding: .65rem 1.1rem; cursor: pointer; text-decoration: none; display: inline-block; }
 button:hover, .button:hover { border-color: var(--thread); }
 .go { background: var(--thread); border-color: var(--thread); color: #2a1a00; font: 400 1.5rem/1.1 Bevan, serif; padding: 1rem 1.8rem; }
-.result { width: 100%; padding: 1rem 0; border-top: 2px dashed #f2b13c80; display: flex; gap: 1rem; align-items: center; }
-.about { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.result { width: 100%; padding: 1rem 0; border-top: 2px dashed #f2b13c80; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.about { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 button:disabled { opacity: .6; cursor: wait; }
 .go:hover { background: #ffc65c; }
 
