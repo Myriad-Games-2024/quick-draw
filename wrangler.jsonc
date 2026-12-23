@@ -1,0 +1,12 @@
+// Cloudflare rebuilds the game service from this on every push to main.
+{
+  "name": "quick-draw",
+  "main": "service/worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "GAMES", "class_name": "Games" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Games"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } }]
+}

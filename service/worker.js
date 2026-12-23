@@ -1,48 +1,82 @@
-// Quick Draw service (Cloudflare Worker + D1 database).
+// Quick Draw service (Cloudflare Worker with its own small database).
 // Takes in games, hands them to the booth, and lets the booth mark or block them.
-// BOOTH_KEY is a secret stored at Cloudflare. It does not belong in this file.
+import { DurableObject } from 'cloudflare:workers';
 
+// Fingerprint of the code in the private booth link. The code itself can't be
+// worked out from this, so it is fine for this file to be public.
+const BOOTH_KEY_SHA256 = '90c0b2ee7f4960b618ecfb6e32472e439d54a5fc4c27272511cb0a2e7601acf7';
 const MAX_PER_HOUR = 60;
-const STATUSES = ['waiting', 'played', 'broken', 'blocked'];
-
-const TABLE = `CREATE TABLE IF NOT EXISTS games (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  added INTEGER NOT NULL,
-  title TEXT NOT NULL,
-  creator TEXT NOT NULL,
-  genre TEXT NOT NULL,
-  url TEXT NOT NULL,
-  link_key TEXT NOT NULL UNIQUE,
-  name_key TEXT NOT NULL UNIQUE,
-  embed INTEGER NOT NULL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'waiting'
-)`;
-let ready;
+const STATUSES = ['waiting', 'played', 'broken', 'blocked', 'removed'];
 
 export default {
   async fetch(request, env) {
-    // Creates the table on the very first visit, so there is no setup step.
-    ready ??= env.DB.prepare(TABLE).run().catch(err => { ready = undefined; throw err; });
-    await ready;
-    if (request.method === 'GET') {
-      const { results } = await env.DB.prepare("SELECT id, title, creator, genre, url, embed FROM games WHERE status = 'waiting' ORDER BY id").all();
-      return answer({ games: results.map(g => ({ ...g, embed: !!g.embed })) });
-    }
-    if (request.method !== 'POST') return answer({ error: 'Not supported.' }, 405);
+    const games = env.GAMES.getByName('all');
     try {
+      if (request.method === 'GET') return answer({ games: await games.waiting() });
+      if (request.method !== 'POST') return answer({ error: 'Not supported.' }, 405);
       const body = await request.text();
       if (body.length > 5000) return answer({ error: 'That is too much text.' });
       const data = JSON.parse(body);
-      if (data.action === 'mark') return answer(await mark(data, env));
-      if (data.action === 'submit') return answer(await submit(data, env, request.headers.get('cf-connecting-ip') || ''));
+      if (data.action === 'mark') return answer(await mark(data, games));
+      if (data.action === 'submit') return answer(await submit(data, games, env, request.headers.get('cf-connecting-ip') || ''));
     } catch (err) {
       console.error(err);
     }
-    return answer({ error: 'Something went wrong. Try again in a minute.' });
+    return answer({ error: 'Something went wrong. Try again in a minute.' }, request.method === 'GET' ? 500 : 200);
   },
 };
 
-async function submit(data, env, ip) {
+// One instance holds all games and handles one change at a time.
+export class Games extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS games (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      added INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      creator TEXT NOT NULL,
+      genre TEXT NOT NULL,
+      url TEXT NOT NULL,
+      link_key TEXT NOT NULL UNIQUE,
+      name_key TEXT NOT NULL UNIQUE,
+      embed INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'waiting'
+    )`);
+  }
+
+  waiting() {
+    return this.sql.exec("SELECT id, title, creator, genre, url, embed FROM games WHERE status = 'waiting' ORDER BY id").toArray()
+      .map(g => ({ ...g, embed: !!g.embed }));
+  }
+
+  // Says why a game can't go in, or null if it can.
+  refuse(link, name) {
+    const [g] = this.sql.exec('SELECT title, status FROM games WHERE link_key = ? OR name_key = ?', link, name).toArray();
+    if (g) {
+      return { field: 'url', error: g.status === 'blocked' ? "This game can't be added."
+        : g.status === 'waiting' ? `"${g.title}" is already in the draw.` : `"${g.title}" already had its turn.` };
+    }
+    const { n } = this.sql.exec('SELECT count(*) AS n FROM games WHERE added > ?', Date.now() - 3600_000).one();
+    return n >= MAX_PER_HOUR ? { error: 'Lots of games are coming in right now. Try again in an hour.' } : null;
+  }
+
+  add(game, link, name, embed) {
+    const no = this.refuse(link, name);
+    if (no) return no;
+    this.sql.exec('INSERT INTO games (added, title, creator, genre, url, link_key, name_key, embed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      Date.now(), game.title, game.creator, game.genre, game.url, link, name, embed ? 1 : 0);
+    return { ok: true };
+  }
+
+  mark(id, status) {
+    if (status === 'removed') this.sql.exec('DELETE FROM games WHERE id = ?', id);
+    else this.sql.exec('UPDATE games SET status = ? WHERE id = ?', status, id);
+    return { ok: true };
+  }
+}
+
+async function submit(data, games, env, ip) {
   if (data.website) return { ok: true }; // only spam bots fill in the hidden field
   const { success } = await env.LIMIT.limit({ key: ip });
   if (!success) return { error: 'That was a lot of tries. Wait a minute, then send it again.' };
@@ -56,37 +90,23 @@ async function submit(data, env, ip) {
   if (!link) return { field: 'url', error: 'That link is not complete. Copy it from the address bar.' };
   const name = nameKey(game);
 
-  const early = await twin(env, link, name);
-  if (early) return early;
-  const recent = await env.DB.prepare('SELECT count(*) AS n FROM games WHERE added > ?').bind(Date.now() - 3600_000).first('n');
-  if (recent >= MAX_PER_HOUR) return { error: 'Lots of games are coming in right now. Try again in an hour.' };
+  const no = await games.refuse(link, name);
+  if (no) return no;
   const site = await checkSite(game.url);
   if (site.error) return { field: 'url', error: site.error };
-
-  // The table allows each link and each title + creator only once, so two people
-  // sending the same game in the same second still end up with one entry.
-  const { meta } = await env.DB.prepare(
-    'INSERT OR IGNORE INTO games (added, title, creator, genre, url, link_key, name_key, embed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-  ).bind(Date.now(), game.title, game.creator, game.genre, game.url, link, name, site.embed ? 1 : 0).run();
-  return meta.changes ? { ok: true } : await twin(env, link, name);
+  return games.add(game, link, name, site.embed);
 }
 
-async function twin(env, link, name) {
-  const g = await env.DB.prepare('SELECT title, status FROM games WHERE link_key = ? OR name_key = ?').bind(link, name).first();
-  if (!g) return null;
-  return { field: 'url', error: g.status === 'blocked' ? "This game can't be added."
-    : g.status === 'waiting' ? `"${g.title}" is already in the draw.` : `"${g.title}" already had its turn.` };
-}
-
-async function mark(data, env) {
-  if (!env.BOOTH_KEY || data.key !== env.BOOTH_KEY) return { error: 'Your private booth link has the wrong key, so played games are only remembered in this browser.' };
+async function mark(data, games) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(data.key || '')));
+  const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== BOOTH_KEY_SHA256) return { error: 'Your private booth link has the wrong key, so played games are only remembered in this browser.' };
   if (!STATUSES.includes(data.status)) return { error: 'Unknown status.' };
-  await env.DB.prepare('UPDATE games SET status = ? WHERE id = ?').bind(data.status, Number(data.id)).run();
-  return { ok: true };
+  return games.mark(Number(data.id), data.status);
 }
 
 // Is the page there, and does it allow being shown inside the booth?
-export async function checkSite(url) {
+async function checkSite(url) {
   let r;
   try {
     r = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { 'user-agent': 'Mozilla/5.0 (Quick Draw link check)', accept: 'text/html,*/*' } });
